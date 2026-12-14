@@ -1,4 +1,4 @@
-# BUILD.md — FlowGap
+# BUILD.md — Fumble
 
 A coverage analyzer for voice-AI Agent Flows. Reads call transcripts, reconstructs how
 calls *actually* flow as a node/edge graph, and finds where the designed flow leaks —
@@ -58,7 +58,7 @@ If a feature doesn't sharpen that, cut it.
 ## Repo structure
 
 ```
-flowgap/
+Fumble/
   BUILD.md                  # this file
   CLAUDE.md                 # "read BUILD.md, build phase by phase, keep the eval"
   .env.example

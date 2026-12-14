@@ -238,7 +238,7 @@ def validate(ground_truth: dict, rebuild_errors: list[str]) -> None:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
-    print("=== FlowGap Batch Importer ===\n")
+    print("=== Fumble Batch Importer ===\n")
 
     # 1 — clean up stale transcripts
     deleted = delete_broken_transcripts()

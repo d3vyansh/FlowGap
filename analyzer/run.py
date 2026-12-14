@@ -32,7 +32,7 @@ def _call_text(call: dict) -> str:
 
 
 def run_pipeline() -> dict:
-    print("=== FlowGap Analysis Pipeline ===\n")
+    print("=== Fumble Analysis Pipeline ===\n")
 
     print("[1/6] Loading and parsing transcripts...")
     calls = load_calls()

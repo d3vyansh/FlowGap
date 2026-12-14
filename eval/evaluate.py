@@ -93,7 +93,7 @@ def evaluate(analysis: dict | None = None) -> dict:
 
 
 def print_eval(result: dict):
-    print("\n=== FlowGap Eval ===")
+    print("\n=== Fumble Eval ===")
     print(f"Planted gaps ({result['planted_k']}): {', '.join(result['planted_gaps'])}")
     print(f"\nCluster breakdown ({result['detected_k']} detected gaps):")
     for row in result["cluster_breakdown"]:

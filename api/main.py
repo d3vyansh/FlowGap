@@ -14,7 +14,7 @@ ANALYSIS_PATH = ROOT / "data" / "analysis.json"
 EVAL_PATH = ROOT / "data" / "eval_results.json"
 INTENDED_FLOW_PATH = ROOT / "gen" / "intended_flow.yaml"
 
-app = FastAPI(title="FlowGap API")
+app = FastAPI(title="Fumble API")
 
 app.add_middleware(
     CORSMiddleware,
