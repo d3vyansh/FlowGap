@@ -21,7 +21,7 @@ nodes:
   - id: prescription_refill
     tools: ["lookup_prescription", "raise_refill_request"]
   - id: anything_else
-  - id: transfer_to_human       # fallback — where unhandled intents die
+  - id: transfer_to_human       # fallback -- where unhandled intents die
 
 edges:
   - {from: greeting, to: intent_classification}
