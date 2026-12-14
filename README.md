@@ -1,6 +1,6 @@
-# Fumble
+# 
 
-Turn call logs into flow improvements. Fumble reads a voice agent's call transcripts,
+Turn call logs into flow improvements.  reads a voice agent's call transcripts,
 discovers the recurring intents callers actually have that the flow doesn't handle — the
 ones quietly ending in a human transfer. For each gap, it drafts a drop-in flow node to close it.
 
@@ -13,16 +13,16 @@ Three views — toggle between them to see where the gaps are and what a fix loo
 
 **INTENDED** — the flow as the designer declared it:
 
-![Intended flow](images/graph-intended.png)
+![Intended flow](images/flo1.PNG)
 
 **ACTUAL** — what really happens. Red nodes are unhandled intents the pipeline discovered;
 they drain to Transfer to Human instead of being resolved:
 
-![Actual flow with gaps](images/graph-actual.png)
+![Actual flow with gaps](images/flo2.PNG)
 
 **PATCHED** — the same flow with gap nodes wired in, ready for review:
 
-![Patched flow](images/graph-patched.png)
+![Patched flow](images/flo3.PNG)
 
 ---
 
@@ -39,7 +39,7 @@ So flows get optimized for what was designed, while unhandled demand quietly lea
 never shows up in a dashboard. The lever everyone wants — *fewer human handoffs* — is sitting
 unused inside the call logs.
 
-Fumble is the feedback loop that closes it: logs in, ranked coverage gaps out, each with a
+ is the feedback loop that closes it: logs in, ranked coverage gaps out, each with a
 node spec in the flow's own format ready to review and ship. It scales the way a platform needs
 it to — the same pipeline runs across every client's flow, so coverage analysis becomes a
 product surface, not a manual audit. Built deliberately around a graph-based flow model
