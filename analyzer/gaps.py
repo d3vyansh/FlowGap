@@ -30,7 +30,7 @@ SIM_THRESHOLD = 0.60  # configurable; print scores so caller can tune
 _UTILITY_NODES = {"greeting", "intent_classification", "anything_else", "transfer_to_human"}
 
 
-def load_intended_nodes() -> list[dict]:
+def load_intended_nodes(flow_path: Path = INTENDED_FLOW_PATH) -> list[dict]:
     """
     Return non-utility flow nodes as {id, text} dicts.
     'text' uses the node's description field when present (rich natural-language +

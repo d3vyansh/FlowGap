@@ -1,6 +1,6 @@
-# 
+# FlowGap
 
-Turn call logs into flow improvements.  reads a voice agent's call transcripts,
+Turn call logs into flow improvements. FlowGap reads a voice agent's call transcripts,
 discovers the recurring intents callers actually have that the flow doesn't handle — the
 ones quietly ending in a human transfer. For each gap, it drafts a drop-in flow node to close it.
 
@@ -39,7 +39,7 @@ So flows get optimized for what was designed, while unhandled demand quietly lea
 never shows up in a dashboard. The lever everyone wants — *fewer human handoffs* — is sitting
 unused inside the call logs.
 
- is the feedback loop that closes it: logs in, ranked coverage gaps out, each with a
+FlowGap is the feedback loop that closes it: logs in, ranked coverage gaps out, each with a
 node spec in the flow's own format ready to review and ship. It scales the way a platform needs
 it to — the same pipeline runs across every client's flow, so coverage analysis becomes a
 product surface, not a manual audit. Built deliberately around a graph-based flow model

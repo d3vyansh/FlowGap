@@ -19,8 +19,8 @@ GROUND_TRUTH_PATH = ROOT / "data" / "ground_truth.json"
 ANALYSIS_PATH = ROOT / "data" / "analysis.json"
 
 
-def evaluate(analysis: dict | None = None) -> dict:
-    with open(GROUND_TRUTH_PATH, encoding="utf-8") as f:
+def evaluate(analysis: dict | None = None, ground_truth_path: Path = GROUND_TRUTH_PATH) -> dict:
+    with open(ground_truth_path, encoding="utf-8") as f:
         gt = json.load(f)
 
     if analysis is None:
@@ -93,13 +93,13 @@ def evaluate(analysis: dict | None = None) -> dict:
 
 
 def print_eval(result: dict):
-    print("\n=== Fumble Eval ===")
+    print("\n=== FlowGap Eval ===")
     print(f"Planted gaps ({result['planted_k']}): {', '.join(result['planted_gaps'])}")
     print(f"\nCluster breakdown ({result['detected_k']} detected gaps):")
     for row in result["cluster_breakdown"]:
-        marker = "✓ TP" if row["is_true_positive"] else "✗ FP"
+        marker = "[TP]" if row["is_true_positive"] else "[FP]"
         print(
-            f"  [{marker}] cluster_{row['cluster_id']:2d}  "
+            f"  {marker} cluster_{row['cluster_id']:2d}  "
             f"label: {row['detected_label']!r:35s}  "
             f"size: {row['size']:4d}  "
             f"dominant intent: {row['dominant_planted_intent']} ({row['dominant_fraction']*100:.0f}%)"
@@ -114,4 +114,4 @@ if __name__ == "__main__":
     out = ROOT / "data" / "eval_results.json"
     with open(out, "w") as f:
         json.dump(result, f, indent=2)
-    print(f"\n✅ Eval results saved to {out}")
+    print(f"\n[OK] Eval results saved to {out}")
