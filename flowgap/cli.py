@@ -44,7 +44,7 @@ def _load_env():
 
 
 def _fail(msg: str):
-    console.print(f"[bold #ff8a3d]error:[/] {msg}")
+    console.print(f"[bold #a78bfa]error:[/] {msg}")
     raise typer.Exit(1)
 
 
@@ -60,7 +60,7 @@ def _slug(name: str) -> str:
 
 
 # One accent color; everything else is plain or dim
-ACCENT = "#ff8a3d"
+ACCENT = "#a78bfa"
 
 
 def _rate_style(rate: float) -> str:
@@ -87,27 +87,12 @@ def _yaml_text(spec: str) -> Text:
     return out
 
 
-_BANNER = """\
-███████╗██╗      ██████╗ ██╗    ██╗ ██████╗  █████╗ ██████╗
-██╔════╝██║     ██╔═══██╗██║    ██║██╔════╝ ██╔══██╗██╔══██╗
-█████╗  ██║     ██║   ██║██║ █╗ ██║██║  ███╗███████║██████╔╝
-██╔══╝  ██║     ██║   ██║██║███╗██║██║   ██║██╔══██║██╔═══╝
-██║     ███████╗╚██████╔╝╚███╔███╔╝╚██████╔╝██║  ██║██║
-╚═╝     ╚══════╝ ╚═════╝  ╚══╝╚══╝  ╚═════╝ ╚═╝  ╚═╝╚═╝
-"""
-
-
-def _print_banner():
-    """FLOWGAP in ANSI Shadow: solid blocks in the accent, the shadow dim."""
-    for line in _BANNER.rstrip("\n").splitlines():
-        text = Text()
-        for ch in line:
-            text.append(ch, style=ACCENT if ch == "█" else "dim")
-        console.print(text, no_wrap=True)
-
-
 def _is_keyword_label(g: dict) -> bool:
     return g.get("description", "").startswith("Keyword-derived")
+
+
+def _display_name(g: dict) -> Text:
+    return Text(g["intent_name"].replace("_", " "), style="bold")
 
 
 def _truncate(text: str, width: int) -> str:
@@ -115,61 +100,50 @@ def _truncate(text: str, width: int) -> str:
 
 
 def _next_steps(*steps: tuple[str, str]):
-    console.print("[bold]Next[/bold]")
     width = max(len(cmd) for cmd, _ in steps)
     for cmd, what in steps:
         console.print(f"  [bold]{cmd.ljust(width)}[/bold]   [dim]{what}[/dim]")
     console.print()
 
 
-def _print_report(analysis: dict, top: Optional[int] = None):
-    m = analysis["metric"]
-    n = m["n_gaps"]
+def _title(subtitle: str):
     console.print()
-    _print_banner()
+    console.print(Text(subtitle, style="dim"))
     console.print()
 
+
+def _print_report(analysis: dict, top: Optional[int] = None):
+    m = analysis["metric"]
+    console.print()
     if not analysis["gaps"]:
-        console.print(f"[bold]No gaps found[/bold] in {m['total_calls']} calls — "
-                      "every recurring request matched a node in your flow.\n")
+        console.print(f"[bold]Your agent handles every intent in these {m['total_calls']} calls.[/bold]\n")
         return
 
     console.print(Text.assemble(
-        (f"{m['gap_rate'] * 100:.0f}%", f"bold {ACCENT}"),
-        (" of calls asked for something your flow has no node for.", "bold"),
+        ("Your agent can't handle ", "bold"), (f"{m['gap_rate'] * 100:.0f}% of calls", f"bold {ACCENT}"),
     ))
-    console.print(f"[dim]{m['gap_calls']} of {m['total_calls']} calls, grouped into {n} "
-                  f"gap{'s' if n != 1 else ''}, biggest first.[/dim]\n")
+    console.print(f"[dim]{m['gap_calls']} of {m['total_calls']} calls[/dim]\n")
 
     gaps = analysis["gaps"][:top] if top else analysis["gaps"]
-    max_calls = max(g["call_count"] for g in gaps)
-    table = Table(box=box.SIMPLE_HEAD, header_style="bold dim", pad_edge=False, expand=True)
+    table = Table(title="Missing intents", title_justify="left", title_style="bold",
+                  box=box.ROUNDED, border_style="dim", header_style="dim")
     table.add_column("#", justify="right", style="dim")
-    table.add_column("What callers wanted", no_wrap=True, overflow="ellipsis", ratio=1)
-    table.add_column("Calls", no_wrap=True)
+    table.add_column("Intent", style="bold")
+    table.add_column("Calls", justify="right")
     table.add_column("Sent to human", justify="right")
     for i, g in enumerate(gaps, 1):
         rate = g["transfer_rate"]
-        bar = "█" * max(1, round(10 * g["call_count"] / max_calls))
-        quote = (g.get("sample_turns") or [""])[0]
         table.add_row(
             str(i),
-            Text.assemble((g["intent_name"], "bold"), "\n",
-                          (f"“{quote}”", "italic dim")),
-            Text.assemble((f"{g['call_count']:>3} ", ""), (bar, ACCENT)),
-            Text(f"{rate * 100:.0f}%", style=_rate_style(rate)),
+            _display_name(g),
+            str(g["call_count"]),
+            Text(f"{rate * 100:.0f}%", style=f"bold {ACCENT}" if rate >= 0.7 else ""),
         )
-        if i < len(gaps):
-            table.add_row()
     console.print(table)
-
-    if any(_is_keyword_label(g) for g in gaps):
-        console.print("[dim]Gap names are keywords pulled from the calls. "
-                      "Add GEMINI_API_KEY to .env for readable names and fully drafted nodes.[/dim]\n")
-    _next_steps(
-        ("flowgap specs --gap 1", "see the biggest gap and its drafted node"),
-        ("flowgap specs -o specs/", "save every drafted node as a YAML file"),
-    )
+    console.print()
+    console.print(Text.assemble(("Next  ", "dim"), ("flowgap specs --gap 1", "bold"),
+                                ("   see the fix flowgap drafted for #1", "dim")))
+    console.print()
 
 
 @app.command()
@@ -302,25 +276,23 @@ def specs(
     total = len(ranked)
     for rank, g in gaps:
         rate = g["transfer_rate"]
-        console.print()
-        console.print(Text.assemble(
-            (f"Gap {rank} of {total}  ", "dim"), (g["intent_name"], f"bold {ACCENT}"),
-        ))
-        console.print(Text.assemble(
-            (f"{g['call_count']} calls", "bold"), (" · ", "dim"),
-            (f"{rate * 100:.0f}% were sent to a human", _rate_style(rate) or "bold"),
-        ))
+        _title(f"Gap {rank} of {total}")
+        line = Text.assemble(_display_name(g), ("   ", ""), (f"{g['call_count']} calls", "dim"))
+        if rate >= 0.7:
+            line.append("  ·  ", style="dim")
+            line.append("usually sent to a human", style=ACCENT)
+        console.print(line)
         console.print("\n[bold]What callers said[/bold]")
         quote_width = max(console.width - 8, 40)
         for t in g.get("sample_turns", [])[:3]:
             console.print(Text(f"  “{_truncate(t, quote_width)}”", style="italic dim"), no_wrap=True)
         console.print()
         spec = _yaml_text(g["node_spec"].rstrip())
-        console.print(Panel(spec, title="[bold]Drafted node[/bold] [dim]· review, then add to your flow[/dim]",
+        console.print(Panel(spec, title="[bold]Drafted step[/bold] [dim]· review it, then add it to your flow[/dim]",
                             title_align="left", border_style="dim", box=box.ROUNDED, padding=(0, 1)))
-        console.print()
 
-    steps = [(f"flowgap specs --gap {rank} -o specs/", "save this node as YAML")]
+    console.print("\n[bold]Next[/bold]\n")
+    steps = [(f"flowgap specs --gap {rank} -o specs/", "save this step as a file")]
     if rank < total:
         steps.insert(0, (f"flowgap specs --gap {rank + 1}", "next gap"))
     _next_steps(*steps)
