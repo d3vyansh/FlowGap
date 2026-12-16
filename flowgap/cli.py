@@ -20,16 +20,18 @@ from typing import Optional
 
 import typer
 from dotenv import find_dotenv, load_dotenv
+from rich import box
 from rich.console import Console
-from rich.syntax import Syntax
+from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 app = typer.Typer(
     help="Find the caller intents your voice agent's flow doesn't handle, and draft nodes to close them.",
     no_args_is_help=True,
     add_completion=False,
 )
-console = Console()
+console = Console(highlight=False)
 
 DEFAULT_ANALYSIS = Path("analysis.json")
 
@@ -42,7 +44,7 @@ def _load_env():
 
 
 def _fail(msg: str):
-    console.print(f"[red]error:[/red] {msg}")
+    console.print(f"[bold #ff8a3d]error:[/] {msg}")
     raise typer.Exit(1)
 
 
@@ -57,34 +59,117 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9_]+", "_", name.lower()).strip("_") or "gap"
 
 
+# One accent color; everything else is plain or dim
+ACCENT = "#ff8a3d"
+
+
+def _rate_style(rate: float) -> str:
+    """Only high transfer rates get the accent, so the expensive gaps stand out."""
+    return f"bold {ACCENT}" if rate >= 0.7 else "" if rate >= 0.3 else "dim"
+
+
+def _yaml_text(spec: str) -> Text:
+    """Comments dim, keys dim, values plain — a calmer read than full syntax colors."""
+    out = Text()
+    for line in spec.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith("#"):
+            out.append(line + "\n", style="dim")
+            continue
+        m = re.match(r"^(\s*(?:- )?)([\w-]+:)(.*)$", line)
+        if m:
+            out.append(m.group(1))
+            out.append(m.group(2), style="dim")
+            out.append(m.group(3) + "\n")
+        else:
+            out.append(line + "\n")
+    out.rstrip()
+    return out
+
+
+_BANNER = """\
+███████╗██╗      ██████╗ ██╗    ██╗ ██████╗  █████╗ ██████╗
+██╔════╝██║     ██╔═══██╗██║    ██║██╔════╝ ██╔══██╗██╔══██╗
+█████╗  ██║     ██║   ██║██║ █╗ ██║██║  ███╗███████║██████╔╝
+██╔══╝  ██║     ██║   ██║██║███╗██║██║   ██║██╔══██║██╔═══╝
+██║     ███████╗╚██████╔╝╚███╔███╔╝╚██████╔╝██║  ██║██║
+╚═╝     ╚══════╝ ╚═════╝  ╚══╝╚══╝  ╚═════╝ ╚═╝  ╚═╝╚═╝
+"""
+
+
+def _print_banner():
+    """FLOWGAP in ANSI Shadow: solid blocks in the accent, the shadow dim."""
+    for line in _BANNER.rstrip("\n").splitlines():
+        text = Text()
+        for ch in line:
+            text.append(ch, style=ACCENT if ch == "█" else "dim")
+        console.print(text, no_wrap=True)
+
+
+def _is_keyword_label(g: dict) -> bool:
+    return g.get("description", "").startswith("Keyword-derived")
+
+
+def _truncate(text: str, width: int) -> str:
+    return text if len(text) <= width else text[:width - 1].rstrip() + "…"
+
+
+def _next_steps(*steps: tuple[str, str]):
+    console.print("[bold]Next[/bold]")
+    width = max(len(cmd) for cmd, _ in steps)
+    for cmd, what in steps:
+        console.print(f"  [bold]{cmd.ljust(width)}[/bold]   [dim]{what}[/dim]")
+    console.print()
+
+
 def _print_report(analysis: dict, top: Optional[int] = None):
     m = analysis["metric"]
-    console.print(
-        f"\n[bold]{m['gap_rate'] * 100:.1f}%[/bold] of calls "
-        f"([bold]{m['gap_calls']}[/bold] of {m['total_calls']}) hit an intent your flow doesn't handle "
-        f"— {m['n_gaps']} gap{'s' if m['n_gaps'] != 1 else ''} found.\n"
-    )
-    gaps = analysis["gaps"][:top] if top else analysis["gaps"]
-    if not gaps:
+    n = m["n_gaps"]
+    console.print()
+    _print_banner()
+    console.print()
+
+    if not analysis["gaps"]:
+        console.print(f"[bold]No gaps found[/bold] in {m['total_calls']} calls — "
+                      "every recurring request matched a node in your flow.\n")
         return
-    table = Table(show_edge=False, header_style="bold")
+
+    console.print(Text.assemble(
+        (f"{m['gap_rate'] * 100:.0f}%", f"bold {ACCENT}"),
+        (" of calls asked for something your flow has no node for.", "bold"),
+    ))
+    console.print(f"[dim]{m['gap_calls']} of {m['total_calls']} calls, grouped into {n} "
+                  f"gap{'s' if n != 1 else ''}, biggest first.[/dim]\n")
+
+    gaps = analysis["gaps"][:top] if top else analysis["gaps"]
+    max_calls = max(g["call_count"] for g in gaps)
+    table = Table(box=box.SIMPLE_HEAD, header_style="bold dim", pad_edge=False, expand=True)
     table.add_column("#", justify="right", style="dim")
-    table.add_column("Gap intent")
-    table.add_column("Calls", justify="right")
-    table.add_column("Transfer", justify="right")
-    table.add_column("Closest node", style="dim")
-    table.add_column("Sim", justify="right", style="dim")
+    table.add_column("What callers wanted", no_wrap=True, overflow="ellipsis", ratio=1)
+    table.add_column("Calls", no_wrap=True)
+    table.add_column("Sent to human", justify="right")
     for i, g in enumerate(gaps, 1):
+        rate = g["transfer_rate"]
+        bar = "█" * max(1, round(10 * g["call_count"] / max_calls))
+        quote = (g.get("sample_turns") or [""])[0]
         table.add_row(
             str(i),
-            g["intent_name"],
-            str(g["call_count"]),
-            f"{g['transfer_rate'] * 100:.0f}%",
-            g.get("best_flow_match", ""),
-            f"{g.get('max_flow_similarity', 0):.2f}",
+            Text.assemble((g["intent_name"], "bold"), "\n",
+                          (f"“{quote}”", "italic dim")),
+            Text.assemble((f"{g['call_count']:>3} ", ""), (bar, ACCENT)),
+            Text(f"{rate * 100:.0f}%", style=_rate_style(rate)),
         )
+        if i < len(gaps):
+            table.add_row()
     console.print(table)
-    console.print("\n[dim]See a drafted node:[/dim] flowgap specs --gap 1\n")
+
+    if any(_is_keyword_label(g) for g in gaps):
+        console.print("[dim]Gap names are keywords pulled from the calls. "
+                      "Add GEMINI_API_KEY to .env for readable names and fully drafted nodes.[/dim]\n")
+    _next_steps(
+        ("flowgap specs --gap 1", "see the biggest gap and its drafted node"),
+        ("flowgap specs -o specs/", "save every drafted node as a YAML file"),
+    )
 
 
 @app.command()
@@ -98,21 +183,21 @@ def init(
 
     flow = directory / "flow.yaml"
     if flow.exists() and not force:
-        console.print(f"[yellow]skip[/yellow]  {flow} (exists)")
+        console.print(f"[dim]skip[/dim]   {flow} (exists)")
     else:
         flow.write_text(resources.files("flowgap").joinpath("templates/flow.yaml").read_text())
-        console.print(f"[green]wrote[/green] {flow}")
+        console.print(f"[dim]wrote[/dim] {flow}")
 
     env = directory / ".env"
     if env.exists() and not force:
-        console.print(f"[yellow]skip[/yellow]  {env} (exists)")
+        console.print(f"[dim]skip[/dim]   {env} (exists)")
     else:
         env.write_text(
             "# Optional: enables LLM cluster labels and drafted node specs.\n"
             "# Without it FlowGap uses keyword labels and template specs.\n"
             "GEMINI_API_KEY=\n"
         )
-        console.print(f"[green]wrote[/green] {env}")
+        console.print(f"[dim]wrote[/dim] {env}")
 
     console.print(
         "\nNext:\n"
@@ -193,31 +278,52 @@ def specs(
         console.print("No gaps — nothing to draft.")
         return
 
+    ranked = list(enumerate(gaps, 1))
+    gaps = ranked
     if gap is not None:
         if gap.isdigit():
             idx = int(gap) - 1
-            if not 0 <= idx < len(gaps):
-                _fail(f"gap #{gap} doesn't exist — there are {len(gaps)}.")
-            gaps = [gaps[idx]]
+            if not 0 <= idx < len(ranked):
+                _fail(f"gap #{gap} doesn't exist — there are {len(ranked)}.")
+            gaps = [ranked[idx]]
         else:
-            gaps = [g for g in gaps if g["intent_name"] == gap]
+            gaps = [(r, g) for r, g in ranked if g["intent_name"] == gap]
             if not gaps:
                 _fail(f"no gap named {gap!r} — see `flowgap report`.")
 
     if out:
         out.mkdir(parents=True, exist_ok=True)
-        for g in gaps:
+        for _, g in gaps:
             path = out / f"{_slug(g['intent_name'])}.yaml"
             path.write_text(g["node_spec"].rstrip() + "\n", encoding="utf-8")
-            console.print(f"[green]wrote[/green] {path}")
+            console.print(f"[dim]wrote[/dim] {path}")
         return
 
-    for g in gaps:
-        console.rule(f"[bold]{g['intent_name']}[/bold]  {g['call_count']} calls, "
-                     f"{g['transfer_rate'] * 100:.0f}% transferred")
+    total = len(ranked)
+    for rank, g in gaps:
+        rate = g["transfer_rate"]
+        console.print()
+        console.print(Text.assemble(
+            (f"Gap {rank} of {total}  ", "dim"), (g["intent_name"], f"bold {ACCENT}"),
+        ))
+        console.print(Text.assemble(
+            (f"{g['call_count']} calls", "bold"), (" · ", "dim"),
+            (f"{rate * 100:.0f}% were sent to a human", _rate_style(rate) or "bold"),
+        ))
+        console.print("\n[bold]What callers said[/bold]")
+        quote_width = max(console.width - 8, 40)
         for t in g.get("sample_turns", [])[:3]:
-            console.print(f"[dim]  “{t[:140]}{'…' if len(t) > 140 else ''}”[/dim]")
-        console.print(Syntax(g["node_spec"], "yaml", theme="ansi_dark", background_color="default", word_wrap=True))
+            console.print(Text(f"  “{_truncate(t, quote_width)}”", style="italic dim"), no_wrap=True)
+        console.print()
+        spec = _yaml_text(g["node_spec"].rstrip())
+        console.print(Panel(spec, title="[bold]Drafted node[/bold] [dim]· review, then add to your flow[/dim]",
+                            title_align="left", border_style="dim", box=box.ROUNDED, padding=(0, 1)))
+        console.print()
+
+    steps = [(f"flowgap specs --gap {rank} -o specs/", "save this node as YAML")]
+    if rank < total:
+        steps.insert(0, (f"flowgap specs --gap {rank + 1}", "next gap"))
+    _next_steps(*steps)
 
 
 @app.command("eval")
@@ -234,7 +340,7 @@ def eval_cmd(
     print_eval(result)
     if out:
         out.write_text(json.dumps(result, indent=2))
-        console.print(f"\n[green]wrote[/green] {out}")
+        console.print(f"\n[dim]wrote[/dim] {out}")
 
 
 @app.command()
