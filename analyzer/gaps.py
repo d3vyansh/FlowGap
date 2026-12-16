@@ -37,7 +37,7 @@ def load_intended_nodes(flow_path: Path = INTENDED_FLOW_PATH) -> list[dict]:
     Hinglish phrases that reflect how callers actually express that intent), falling
     back to the node id when absent. Tools are appended as extra signal either way.
     """
-    with open(INTENDED_FLOW_PATH) as f:
+    with open(flow_path) as f:
         flow = yaml.safe_load(f)
     nodes = []
     for n in flow.get("nodes", []):
@@ -57,6 +57,7 @@ def detect_gaps(
     cluster_labels: dict[int, dict],
     cluster_centroids: dict[int, np.ndarray],
     sim_threshold: float = SIM_THRESHOLD,
+    flow_path: Path = INTENDED_FLOW_PATH,
 ) -> list[dict]:
     """
     Parameters
@@ -65,12 +66,12 @@ def detect_gaps(
     cluster_labels    : {cluster_id: {intent_name, description, size}}
     cluster_centroids : {cluster_id: mean_embedding_vector (384-dim)}
     sim_threshold     : centroid cosine sim to best flow node required to be "in flow"
-
+    flow_path         : intended flow YAML to match clusters against
     Returns list of gap dicts sorted by call_count desc.
     """
     from analyzer.embed import embed_texts
 
-    flow_nodes = load_intended_nodes()
+    flow_nodes = load_intended_nodes(flow_path)
     if not flow_nodes:
         return []
 
