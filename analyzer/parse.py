@@ -70,8 +70,8 @@ def infer_phases(agent_turns: list[str]) -> list[str]:
 
 def _read_record(path: Path) -> dict:
     """A .json file with a "transcript" field, or a plain .txt of CALLER:/AGENT: lines."""
-    with open(path, encoding="utf-8") as f:
-        if path.suffix == ".txt":
+    with open(path, encoding="utf-8-sig") as f:
+        if path.suffix.lower() == ".txt":
             return {"transcript": f.read()}
         return json.load(f)
 
@@ -82,12 +82,20 @@ def load_calls(
 ) -> list[dict]:
     gt = load_ground_truth(ground_truth_path)
     transcripts_dir = Path(transcripts_dir)
-    paths = sorted(p for p in transcripts_dir.iterdir() if p.suffix in (".json", ".txt"))
+    paths = sorted(p for p in transcripts_dir.iterdir() if p.is_file() and p.suffix.lower() in (".json", ".txt"))
+    seen = set()
     calls = []
     for path in paths:
         call_id = path.stem
+        if call_id in seen:
+            raise ValueError(f"Duplicate call ID {call_id}. Use a unique filename stem for each call.")
+        seen.add(call_id)
         record = _read_record(path)
+        if not isinstance(record, dict) or not isinstance(record.get("transcript"), str):
+            raise ValueError(f"{path.name} needs a transcript string.")
         caller_turns, agent_turns = extract_turns(record["transcript"])
+        if not caller_turns:
+            raise ValueError(f"{path.name} has no CALLER: lines. Check the transcript format.")
         phases = infer_phases(agent_turns)
         ended_in_transfer = (
             record.get("ended_in_transfer", False)

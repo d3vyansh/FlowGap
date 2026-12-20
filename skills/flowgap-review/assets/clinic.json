@@ -1,0 +1,85 @@
+{
+  "synthetic": true,
+  "method": "tfidf",
+  "threshold": 0.1,
+  "metric": {
+    "total_calls": 298,
+    "gap_calls": 96,
+    "gap_rate": 0.3221476510067114,
+    "n_gaps": 9
+  },
+  "gaps": [
+    {
+      "cluster_id": 8,
+      "call_count": 53,
+      "transfer_count": 5,
+      "intent_name": "appointment_nahi_mujhe",
+      "best_flow_match": "book_appointment",
+      "max_flow_similarity": 0.062
+    },
+    {
+      "cluster_id": 5,
+      "call_count": 7,
+      "transfer_count": 7,
+      "intent_name": "surgery_your_should",
+      "best_flow_match": "clinic_info",
+      "max_flow_similarity": 0.096
+    },
+    {
+      "cluster_id": 7,
+      "call_count": 7,
+      "transfer_count": 6,
+      "intent_name": "available_then_before",
+      "best_flow_match": "book_appointment",
+      "max_flow_similarity": 0.093
+    },
+    {
+      "cluster_id": 14,
+      "call_count": 7,
+      "transfer_count": 6,
+      "intent_name": "test_days_blood",
+      "best_flow_match": "book_appointment",
+      "max_flow_similarity": 0.078
+    },
+    {
+      "cluster_id": 12,
+      "call_count": 6,
+      "transfer_count": 0,
+      "intent_name": "been_having_better",
+      "best_flow_match": "clinic_info",
+      "max_flow_similarity": 0.022
+    },
+    {
+      "cluster_id": 11,
+      "call_count": 5,
+      "transfer_count": 0,
+      "intent_name": "claim_reimbursement_pocket",
+      "best_flow_match": "clinic_info",
+      "max_flow_similarity": 0.053
+    },
+    {
+      "cluster_id": 30,
+      "call_count": 5,
+      "transfer_count": 0,
+      "intent_name": "bill_think_there",
+      "best_flow_match": "billing_payment",
+      "max_flow_similarity": 0.091
+    },
+    {
+      "cluster_id": 3,
+      "call_count": 3,
+      "transfer_count": 0,
+      "intent_name": "phone_consultation_possible",
+      "best_flow_match": "billing_payment",
+      "max_flow_similarity": 0.051
+    },
+    {
+      "cluster_id": 37,
+      "call_count": 3,
+      "transfer_count": 0,
+      "intent_name": "issues_number_thank",
+      "best_flow_match": "book_appointment",
+      "max_flow_similarity": 0.059
+    }
+  ]
+}

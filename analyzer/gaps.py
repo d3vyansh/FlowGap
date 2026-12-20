@@ -37,7 +37,7 @@ def load_intended_nodes(flow_path: Path = INTENDED_FLOW_PATH) -> list[dict]:
     Hinglish phrases that reflect how callers actually express that intent), falling
     back to the node id when absent. Tools are appended as extra signal either way.
     """
-    with open(flow_path) as f:
+    with open(flow_path, encoding="utf-8-sig") as f:
         flow = yaml.safe_load(f)
     nodes = []
     for n in flow.get("nodes", []):
@@ -58,6 +58,8 @@ def detect_gaps(
     cluster_centroids: dict[int, np.ndarray],
     sim_threshold: float = SIM_THRESHOLD,
     flow_path: Path = INTENDED_FLOW_PATH,
+    flow_vectors: np.ndarray | None = None,
+    routes: list[dict] | None = None,
 ) -> list[dict]:
     """
     Parameters
@@ -69,14 +71,14 @@ def detect_gaps(
     flow_path         : intended flow YAML to match clusters against
     Returns list of gap dicts sorted by call_count desc.
     """
-    from analyzer.embed import embed_texts
-
-    flow_nodes = load_intended_nodes(flow_path)
+    flow_nodes = load_intended_nodes(flow_path) if routes is None else routes
     if not flow_nodes:
-        return []
+        raise ValueError("The flow needs at least one non-utility node.")
 
-    # Embed flow node descriptions in the same MiniLM 384-dim space as call embeddings
-    fv = embed_texts([n["text"] for n in flow_nodes])
+    if flow_vectors is None:
+        from analyzer.embed import embed_texts
+        flow_vectors = embed_texts([n["text"] for n in flow_nodes])
+    fv = flow_vectors
     fv_n = fv / (np.linalg.norm(fv, axis=1, keepdims=True) + 1e-9)
     flow_ids = [n["id"] for n in flow_nodes]
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "FlowGap Review"
+  short_description: "Turn voice agent call gaps into routing tests"
+  default_prompt: "Use $flowgap-review to review my FlowGap analysis, prioritize handoffs and prepare a printable report."

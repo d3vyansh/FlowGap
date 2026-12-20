@@ -1,0 +1,81 @@
+{
+  "source": "3ea07c7fb434a1626d899d8725d190dab5bd213f221cfdd4547d5c96cfa1ae8c",
+  "organization": "Sunrise Clinic",
+  "context": "We compared word overlap against six existing routes at a 0.10 threshold. Synthetic labels let us check each group. Three of nine flags had a planted gap as their most common request. Together they identified all three planted request types. This result applies only to this demo.",
+  "summary": "Test three routes first. They account for 19 of the 24 handoff signals in flagged calls. Keep a human in the loop for post-surgery questions.",
+  "note": "Of 38 planted gap calls, 19 fell outside these three target groups. Check the mixed group and sample the 46 ungrouped calls before estimating coverage.",
+  "groups": {
+    "3": {
+      "title": "Booking and payment",
+      "state": "split",
+      "evidence": "Two callers wanted appointments and one wanted to pay a bill.",
+      "owner": "",
+      "change": "Test both existing routes separately.",
+      "check": ""
+    },
+    "5": {
+      "title": "Post-surgery questions",
+      "state": "test",
+      "evidence": "All seven callers asked about follow-up care after surgery.",
+      "owner": "Call operations",
+      "change": "Route these questions to the designated staff queue. Keep the existing human fallback if that queue is unavailable.",
+      "check": "A follow-up request reaches staff without automated advice. An unavailable queue triggers the approved fallback."
+    },
+    "7": {
+      "title": "Specific doctor availability",
+      "state": "test",
+      "evidence": "Six callers asked when a particular doctor was available. One asked about fees.",
+      "owner": "Scheduling",
+      "change": "Ask which doctor the caller wants. Check the requested doctor before offering appointment times.",
+      "check": "Only verified times for that doctor are offered. A fee question stays on the billing route."
+    },
+    "8": {
+      "title": "Mixed requests",
+      "state": "split",
+      "evidence": "The largest group spans all nine request types. Only 17 of 53 calls concern new bookings.",
+      "owner": "",
+      "change": "Separate requests by caller goal and inspect the five handoffs individually.",
+      "check": ""
+    },
+    "11": {
+      "title": "Insurance claims",
+      "state": "covered",
+      "evidence": "All five requests belong to the existing insurance category. Test reimbursement wording against that route.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "12": {
+      "title": "Specialist bookings",
+      "state": "covered",
+      "evidence": "All six callers wanted to book appointments. Keep the booking route and add examples that mention a specialty.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "14": {
+      "title": "Lab report status",
+      "state": "test",
+      "evidence": "Six callers wanted a report update. One asked about insurance.",
+      "owner": "Front desk",
+      "change": "Separate status requests from questions about results. Use the approved verification process before any lookup.",
+      "check": "An unverified caller receives no private details. Questions about results go to staff."
+    },
+    "30": {
+      "title": "Billing questions",
+      "state": "covered",
+      "evidence": "All five calls concern billing. Check that the existing route recognizes disputes as well as payment requests.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "37": {
+      "title": "Booking for a relative",
+      "state": "covered",
+      "evidence": "All three callers wanted appointments. Include a third-party booking example in the next test.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    }
+  }
+}

@@ -1,0 +1,48 @@
+FlowGap Free Use License 1.0
+Copyright (c) 2026 Devyansh (d3vyansh). All rights reserved.
+
+1. Scope
+
+This license covers the original FlowGap software, FlowGap Review skill,
+documentation, synthetic examples and sample reports provided by the copyright
+holder (collectively, "FlowGap"). Third-party materials and dependencies remain
+subject to their own terms.
+
+2. Free use
+
+You may download, install and run FlowGap free of charge for your own purposes
+or your organization's internal use. This permission is non-exclusive,
+non-transferable and non-sublicensable. You may make private copies needed to
+install, run and back up FlowGap. Keep this license and copyright notice with
+your copies.
+
+You may upload the skill to a private workspace with an agent provider solely
+to run it on your behalf, provided you do not make it available to others or
+grant the provider any rights beyond those needed to provide that service.
+
+You retain your rights in your input data. You may use and share reports and
+other results you generate from your own data, including with clients. This
+permission does not extend to distributing the skill, its source code, the
+bundled sample files or a reusable copy of the software.
+
+3. Reserved rights
+
+Without prior written permission from the copyright holder, you may not
+redistribute, republish, sublicense, sell, resell, rent or otherwise make
+FlowGap or any modified version available to others. This includes repackaging
+it as part of another product, publishing it in a skill directory or offering
+access to it as a hosted service. You may share links to the official project
+and releases at https://github.com/d3vyansh/FlowGap.
+
+All rights not expressly granted are reserved. Nothing in this license limits
+rights that applicable law prevents us from restricting or rights granted
+separately under GitHub's Terms of Service, including viewing and forking
+public repositories on GitHub.
+
+4. Disclaimer
+
+FlowGap is provided as is, without warranties of any kind, express or implied,
+including merchantability, fitness for a particular purpose and noninfringement.
+You are responsible for reviewing the results before relying on them. To the
+extent permitted by law, the copyright holder is not liable for claims, losses
+or damages arising from the use of FlowGap.

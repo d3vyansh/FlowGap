@@ -21,7 +21,7 @@ from analyzer.embed import embed_texts
 from analyzer.cluster import cluster_embeddings, cluster_summary
 from analyzer.label import label_clusters
 from analyzer.graph import build_graph
-from analyzer.gaps import detect_gaps, compute_headline_metric, INTENDED_FLOW_PATH, SIM_THRESHOLD
+from analyzer.gaps import detect_gaps, compute_headline_metric, load_intended_nodes, INTENDED_FLOW_PATH, SIM_THRESHOLD
 from analyzer.nodegen import generate_all_node_specs
 
 
@@ -38,7 +38,11 @@ def run_pipeline(
     ground_truth_path: Path | None = GROUND_TRUTH_PATH,
     sim_threshold: float = SIM_THRESHOLD,
     org_name: str | None = None,
+    offline: bool = False,
 ) -> dict:
+    if offline:
+        from analyzer import llm
+        llm.disable()
     print("=== FlowGap Analysis Pipeline ===\n")
 
     print("[1/6] Loading and parsing transcripts...")
@@ -56,11 +60,20 @@ def run_pipeline(
     if failed:
         print(f"      ({failed} calls have no real content — [generation failed])")
 
-    print(f"[2/6] Embedding {len(call_texts)} calls (one vector per call)...")
-    vectors = embed_texts(call_texts)
-
-    print("[3/6] Clustering...")
-    labels = cluster_embeddings(vectors)
+    routes = load_intended_nodes(flow_path)
+    flow_vectors = None
+    if offline:
+        from analyzer.offline import lexical_clusters
+        print("[2-3/6] Grouping calls locally by word overlap (TF-IDF)...")
+        vectors, labels, flow_vectors = lexical_clusters(
+            ["" if t == "[generation failed]" else t for t in call_texts],
+            [r["text"] for r in routes],
+        )
+    else:
+        print(f"[2/6] Embedding {len(call_texts)} calls (one vector per call)...")
+        vectors = embed_texts(call_texts)
+        print("[3/6] Clustering...")
+        labels = cluster_embeddings(vectors)
 
     label_counts = Counter(labels.tolist())
     n_clusters = sum(1 for k in label_counts if k != -1)
@@ -81,7 +94,7 @@ def run_pipeline(
         for cid in unique_cids
     }
 
-    print("[4/6] Labeling clusters with LLM...")
+    print("[4/6] Labeling clusters...")
     cluster_labels = label_clusters(labels.tolist(), call_texts)
     for cid, info in sorted(cluster_labels.items()):
         if cid != -1:
@@ -91,10 +104,11 @@ def run_pipeline(
     print(f"      Graph: {len(graph['nodes'])} nodes, {len(graph['edges'])} edges")
 
     print("[5/6] Detecting gaps...")
-    gaps = detect_gaps(graph, cluster_labels, cluster_centroids, sim_threshold, flow_path)
+    gaps = detect_gaps(graph, cluster_labels, cluster_centroids, sim_threshold, flow_path,
+                       flow_vectors=flow_vectors, routes=routes)
     metric = compute_headline_metric(graph, gaps)
     print(f"      Headline: {metric['gap_calls']}/{metric['total_calls']} calls "
-          f"({metric['gap_rate']*100:.1f}%) hit a gap")
+          f"({metric['gap_rate']*100:.1f}%) flagged for review")
     for g in gaps:
         print(f"        GAP: {g['intent_name']!r} - {g['call_count']} calls, "
               f"{g['transfer_rate']*100:.0f}% transfer, sim={g.get('max_flow_similarity', '?')}")
@@ -103,6 +117,8 @@ def run_pipeline(
     gaps_with_specs = generate_all_node_specs(gaps, labels.tolist(), call_texts, org_name)
 
     analysis = {
+        "method": "tfidf" if offline else "embeddings",
+        "threshold": sim_threshold,
         "metric": metric,
         "graph": graph,
         "gaps": gaps_with_specs,

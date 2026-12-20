@@ -116,25 +116,27 @@ def _print_report(analysis: dict, top: Optional[int] = None):
     m = analysis["metric"]
     console.print()
     if not analysis["gaps"]:
-        console.print(f"[bold]Your agent handles every intent in these {m['total_calls']} calls.[/bold]\n")
+        console.print(f"[bold]No potential gaps flagged in {m['total_calls']} calls.[/bold]\n")
         return
 
     console.print(Text.assemble(
-        ("Your agent can't handle ", "bold"), (f"{m['gap_rate'] * 100:.0f}% of calls", f"bold {ACCENT}"),
+        ("Potential gaps flagged in ", "bold"), (f"{m['gap_rate'] * 100:.0f}% of calls", f"bold {ACCENT}"),
     ))
     console.print(f"[dim]{m['gap_calls']} of {m['total_calls']} calls[/dim]\n")
 
     gaps = analysis["gaps"][:top] if top else analysis["gaps"]
-    table = Table(title="Missing intents", title_justify="left", title_style="bold",
+    table = Table(title="Intents to review", title_justify="left", title_style="bold",
                   box=box.ROUNDED, border_style="dim", header_style="dim")
-    table.add_column("#", justify="right", style="dim")
+    table.add_column("Rank", justify="right", style="dim")
+    table.add_column("Group ID", justify="right")
     table.add_column("Intent", style="bold")
     table.add_column("Calls", justify="right")
-    table.add_column("Sent to human", justify="right")
+    table.add_column("Transfer signal", justify="right")
     for i, g in enumerate(gaps, 1):
         rate = g["transfer_rate"]
         table.add_row(
             str(i),
+            str(g["cluster_id"]),
             _display_name(g),
             str(g["call_count"]),
             Text(f"{rate * 100:.0f}%", style=f"bold {ACCENT}" if rate >= 0.7 else ""),
@@ -159,7 +161,8 @@ def init(
     if flow.exists() and not force:
         console.print(f"[dim]skip[/dim]   {flow} (exists)")
     else:
-        flow.write_text(resources.files("flowgap").joinpath("templates/flow.yaml").read_text())
+        template = resources.files("flowgap").joinpath("templates/flow.yaml")
+        flow.write_text(template.read_text(encoding="utf-8"), encoding="utf-8")
         console.print(f"[dim]wrote[/dim] {flow}")
 
     env = directory / ".env"
@@ -187,12 +190,13 @@ def analyze(
     transcripts: Path = typer.Argument(Path("transcripts"), help="Folder of call transcripts (.txt or .json)."),
     flow: Path = typer.Option(Path("flow.yaml"), "--flow", "-f", help="Your agent's intended flow."),
     out: Path = typer.Option(DEFAULT_ANALYSIS, "--out", "-o", help="Where to write the analysis."),
-    threshold: float = typer.Option(
-        0.60, "--threshold", "-t",
-        help="Similarity to a flow node needed to count as handled. Lower = fewer gaps.",
+    threshold: Optional[float] = typer.Option(
+        None, "--threshold", "-t", min=0, max=1,
+        help="Minimum route similarity. Defaults to 0.60 for embeddings or 0.10 offline.",
     ),
     org: Optional[str] = typer.Option(None, "--org", help="Business name used when drafting node specs."),
     no_llm: bool = typer.Option(False, "--no-llm", help="Skip Gemini even if GEMINI_API_KEY is set."),
+    offline: bool = typer.Option(False, "--offline", help="Use local TF-IDF only. No model download or API calls."),
     ground_truth: Optional[Path] = typer.Option(
         None, "--ground-truth", help="Optional labels JSON (only for synthetic/eval data).",
     ),
@@ -205,10 +209,10 @@ def analyze(
         _fail(f"flow file {flow} not found — pass --flow or run `flowgap init`.")
 
     from analyzer import llm
-    if no_llm:
+    if no_llm or offline:
         llm.disable()
     if not llm.available():
-        console.print("[dim]No GEMINI_API_KEY — using keyword labels and template node specs.[/dim]\n")
+        console.print("[dim]Using keyword labels and template node specs.[/dim]\n")
 
     from analyzer.run import run_pipeline
     try:
@@ -217,7 +221,8 @@ def analyze(
             flow_path=flow,
             out_path=out,
             ground_truth_path=ground_truth,
-            sim_threshold=threshold,
+            sim_threshold=threshold if threshold is not None else (0.10 if offline else 0.60),
+            offline=offline,
             org_name=org,
         )
     except ValueError as e:

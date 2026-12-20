@@ -1,15 +1,127 @@
 # FlowGap
 
-**Find out what your voice agent can't handle, straight from your call logs.**
+**Find voice agent requests worth reviewing, straight from your call logs.**
 
-Every voice agent has requests its designers never planned for. When a caller asks for one,
-the agent gives up and transfers them to a human. Nobody sees it happen, because the evidence
-is spread across thousands of transcripts that nobody reads.
+## Try FlowGap for free
+
+[Download the skill](https://github.com/d3vyansh/FlowGap/releases/download/v1.0.0/flowgap-review-skill.zip) · [Get the full offline kit](https://github.com/d3vyansh/FlowGap/releases/download/v1.0.0/flowgap-review-1.0.0.zip) · [View the sample PDF](output/pdf/flowgap-sample.pdf)
+
+FlowGap Review turns voice agent call logs into a printable report, an editable review
+worksheet and a CSV of routing tests. Start with 298 synthetic clinic calls. The demo
+and report generator need Python 3.10+ and no API key, model download or pip packages.
+For raw transcripts, the full kit includes the analyzer and its installation guide.
+
+**Free to download and use.** Please share the [official release link](https://github.com/d3vyansh/FlowGap/releases/tag/v1.0.0).
+Redistribution and resale require written permission under the [FlowGap Free Use License](LICENSE).
+You can share reports generated from your own data.
+
+### Install the agent skill
+
+Download **flowgap-review-skill.zip** above. For local tools, extract it and copy the
+whole `flowgap-review` folder into the directory below. Keep the installation private
+and exclude it from public commits. Start a new session.
+
+| App | Where to install | First prompt |
+|---|---|---|
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/` or a project's `.agents/skills/` | `Use $flowgap-review to run the clinic demo.` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` or a project's `.claude/skills/` | `/flowgap-review Run the clinic demo.` |
+| [Claude.ai](https://support.claude.com/en/articles/12512180-use-skills-in-claude) | Enable code execution. Under [Plugins](https://claude.ai/plugins), choose Add → Upload plugin and upload the unopened skill ZIP. In older layouts use Customize → Skills → Upload a skill. | `Use FlowGap Review to run the clinic demo.` |
+| [GitHub Copilot in VS Code](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) | A project's `.github/skills/` | `Use flowgap-review to run the clinic demo.` |
+
+On Windows, `~` means your user folder. For example, Codex should find
+`%USERPROFILE%\.agents\skills\flowgap-review\SKILL.md`. Install in just one location
+per app. The agent needs permission to run Python and write files. See the
+[skill instructions](skills/flowgap-review/SKILL.md) for the complete workflow.
+
+For your own calls, create an analysis locally and ask “Use FlowGap Review on
+analysis.json and flow.yaml. Check each flag against our existing routes and
+produce a printable report and CSV.” Only provide de-identified data to hosted tools.
+For other chat apps, run the Python script locally and share a sanitized CSV for discussion.
+
+### Windows walkthrough
+
+The commands below use the [source ZIP](https://github.com/d3vyansh/FlowGap/archive/refs/tags/v1.0.0.zip).
+For the full offline kit, follow its START-HERE.md instead. Extract the source ZIP,
+open the folder containing this README in File Explorer,
+type `powershell` in the address bar and press Enter. With Python 3.11 installed,
+try the report first. This uses only Python's standard library.
+
+```powershell
+py -3.11 skills/flowgap-review/scripts/review.py --demo --out flowgap-reports/demo
+Invoke-Item .\flowgap-reports\demo\report.html
+```
+
+For a second run, pick a different output folder.
+The [download guide](SKILL-GUIDE.md) uses paths relative to the extracted full offline kit.
+
+### Analyze the calls from scratch
+
+The first two commands set up a local environment once. Skip them if this project
+already has a working `.venv`. The package installation needs internet access.
+No PowerShell activation or execution-policy change is needed.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-offline.txt
+.\.venv\Scripts\python.exe -m flowgap analyze data/transcripts -f gen/intended_flow.yaml --offline
+.\.venv\Scripts\python.exe -m flowgap report
+.\.venv\Scripts\python.exe -m flowgap eval -g data/ground_truth.json
+```
+
+On macOS or Linux use `python3 -m venv .venv` and `.venv/bin/python`.
+The analyzer writes `analysis.json` in the current folder. Use `-o path/to/analysis.json`
+to keep previous results. Use the evaluation command only with the supplied synthetic calls.
+
+To make a draft from the new run, use
+
+```powershell
+py -3.11 skills/flowgap-review/scripts/review.py --analysis analysis.json --out flowgap-reports/draft
+```
+
+Review the neutral group IDs against the analysis and flow. Fill in
+`flowgap-reports/draft/review.json` using the [decision guide](skills/flowgap-review/references/review.md),
+or ask the skill to review a de-identified export. Then generate the final report.
+
+```powershell
+py -3.11 skills/flowgap-review/scripts/review.py --analysis analysis.json --review flowgap-reports/draft/review.json --out flowgap-reports/final
+Invoke-Item .\flowgap-reports\final\report.html
+```
+
+For your own calls run `.\.venv\Scripts\python.exe -m flowgap init flowgap-reports/my-agent`.
+Edit the generated flow.yaml and put one transcript per file in its transcripts folder.
+From the project root run
+
+```powershell
+.\.venv\Scripts\python.exe -m flowgap analyze flowgap-reports/my-agent/transcripts -f flowgap-reports/my-agent/flow.yaml --offline -o flowgap-reports/my-agent/analysis.json
+```
+
+Keep transcripts and analysis files private. The analysis contains example caller
+text. The report generator only includes aggregate counts and reviewer-entered text.
+An agent may send the data it reads to its provider.
+
+### What the offline demo found
+
+The bundled run flagged **96 of 298 calls** across nine groups, with 24 transfer signals.
+Three groups had a planted gap as their most common request. They represent all
+three planted types, but contain just 19 of 38 planted gap calls. Six flags were
+false positives under this evaluation. This is a review queue, not a failure rate.
+
+`--offline` groups calls by shared words using TF-IDF and average linkage. It excludes
+groups smaller than three, uses 0.10 as the default route threshold and supports
+10–3,000 calls per batch. It can miss paraphrases and mix languages or unrelated
+requests. The minimal install supports this mode, reports, templates and evaluation.
+For the original embedding pipeline or API server, install the full dependencies
+with `python -m pip install -e .` in your environment.
+
+## Original embedding pipeline
+
+Some requests fall outside the routes a voice agent's designers planned. The evidence
+can be spread across thousands of transcripts.
 
 FlowGap reads those transcripts and tells you:
 
-- **what share of calls** hit something your flow has no node for,
-- **which requests they were**, ranked by how many calls they cost you, and
+- **what share of calls** fall into groups with low similarity to existing routes,
+- **which requests they were**, ranked by call volume, and
 - **a drafted node for each one**, so you can close the gap.
 
 ![flowgap report on the demo calls](images/report.png)
@@ -25,7 +137,7 @@ template. With `GEMINI_API_KEY` set, gaps get written names and fully drafted no
 It runs offline on logs you already have. Nothing sits in your live call path, and it never
 edits your flow: you review every drafted node yourself.
 
-## Quick start
+### Full installation
 
 ```bash
 pipx install git+https://github.com/d3vyansh/flowgap
@@ -113,9 +225,9 @@ also means **this hasn't been proven on real production calls yet.**
 | lab_reports | 13 | ✅ 90% cluster purity |
 | doctor_availability_specific | 12 | ❌ merged into normal booking |
 
-It finds 2 of 3 real gaps (recall 0.67), but it also flags handled intents as gaps
+This embedding run finds 2 of 3 planted gaps (recall 0.67), but it also flags handled intents as gaps
 (precision 0.25–0.33 across runs). Those runs used keyword labels only, because of API rate
-limits. Those false gaps sit just below the matching threshold, so better labels or a lower
+limits. Some false gaps sit just below the matching threshold, so richer route descriptions or a lower
 `--threshold` should cut them. The 49% headline in an earlier run vs 39% in a later rerun
 shows that clustering shifts somewhat between library versions.
 

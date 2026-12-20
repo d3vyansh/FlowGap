@@ -51,6 +51,8 @@ htmlcov/
 # ==========================================
 analysis.json
 specs/
+/flowgap-reports/
+/tmp/
 
 # ==========================================
 # ML model and framework caches
