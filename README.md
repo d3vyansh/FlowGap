@@ -1,12 +1,31 @@
 # FlowGap
 
-**Find recurring requests your voice agent may be missing.** Compare call transcripts with the routes your agent supports, review the flagged groups and test a proposed change on the same calls.
+**Find routing gaps in voice agent call transcripts.** FlowGap groups recurring requests, flags potential gaps and lets you test a revised call flow on the same conversations. Run it offline with Python or use the agent skill in Claude, Codex or GitHub Copilot.
 
-[Download the offline kit](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-1.1.0.zip) · [Get the agent skill](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-skill.zip) · [Download the reviewed sample](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-sample.html) · [Release notes](https://github.com/d3vyansh/FlowGap/releases/tag/v1.1.0)
+[Download the offline kit](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-1.1.0.zip) · [Install the agent skill](#install-the-agent-skill) · [Download a sample report](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-sample.html) · [View release notes](https://github.com/d3vyansh/FlowGap/releases/tag/v1.1.0)
+
+![FlowGap groups 12 synthetic calls, flags four broken-headphone requests and matches those four after a replacement route is added.](images/flowgap-demo.gif)
+
+[Download the 16-second demo](https://github.com/d3vyansh/FlowGap/raw/refs/heads/main/images/flowgap-demo.mp4) · [Run the example](#run-a-live-example-in-two-commands) · [See accuracy and limitations](#results-on-the-synthetic-clinic)
+
+The shop in this example handles parcel tracking and address changes. Four callers want to replace broken headphones. Adding a replacement route gives all four a match in simulation. A human still needs to check that the proposed route can help those callers.
+
+### Try it from a clone
+
+With Python 3.10+ and Git installed, run the following in a terminal. On Windows, replace `python3` with `py -3.11` if you have Python 3.11.
+
+```sh
+git clone https://github.com/d3vyansh/FlowGap.git
+cd FlowGap
+python3 analyzer/offline.py --example --out flowgap-reports/shop.json
+python3 skills/flowgap-review/scripts/review.py --analysis flowgap-reports/shop.json --out flowgap-reports/shop
+```
+
+Open `flowgap-reports/shop/report.html` to see the flagged group. The same folder contains an editable review worksheet and an action CSV. No package installation or API key is needed.
 
 ## Try FlowGap Review 1.1
 
-Choose one download. The analyzer, comparison script and printable report run with Python 3.10+ using only the standard library. No API key, model download or tracking is required.
+Prefer a ZIP? Choose one download. The analyzer, comparison script and printable report use only the Python standard library. No model download or tracking is required.
 
 | Download | When to use it |
 |---|---|
@@ -26,7 +45,7 @@ py -3.11 flowgap-review/scripts/analyze.py --example --out shop.json
 py -3.11 flowgap-review/scripts/review.py --analysis shop.json --out shop-review
 ```
 
-Open `shop-review/report.html`. The shop supports parcel tracking and address changes. Four calls about broken headphones should appear together for review. The folder also contains an editable worksheet and an action CSV. Use fresh output paths for each run. On macOS and Linux replace `py -3.11` with `python3`.
+Open `shop-review/report.html`. You should see one group of four flagged calls. Use fresh output paths for each run. On macOS and Linux replace `py -3.11` with `python3`.
 
 ### Install the agent skill
 
@@ -181,7 +200,6 @@ Compare requires the same ordered calls, outcome evidence, engine and threshold.
 | `flowgap specs` | Prints drafted nodes (`--gap N`), or writes them to a folder (`-o`) |
 | `flowgap serve` | Serves aggregate counts over loopback on port 8000 |
 | `flowgap eval` | Scores calls, groups and gap types with `-g data/ground_truth.json` |
-
 | `flowgap compare before.json after.json` | Compares two offline runs |
 
 ## Optional features
