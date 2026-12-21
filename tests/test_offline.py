@@ -20,10 +20,10 @@ class OfflineTests(unittest.TestCase):
                 (root / "transcripts" / f"{i}.txt").write_text(
                     f"CALLER: {request}\nAGENT: {agent}", encoding="utf-8")
             out = root / "analysis.json"
-            with patch("analyzer.embed.embed_texts", side_effect=AssertionError), \
+            with patch("socket.socket.connect", side_effect=AssertionError), \
                     patch("analyzer.llm.generate", side_effect=AssertionError):
                 result = runner.invoke(app, ["analyze", str(root / "transcripts"), "-f",
-                    str(root / "flow.yaml"), "--offline", "-o", str(out)])
+                    str(root / "flow.yaml"), "-o", str(out)])
             self.assertEqual(result.exit_code, 0, (result.output, result.exception))
             data = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(data["metric"]["gap_calls"], 6)

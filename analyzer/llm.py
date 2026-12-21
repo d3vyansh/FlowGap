@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-MODEL = "gemini-2.0-flash"
+MODEL = os.getenv("FLOWGAP_GEMINI_MODEL")
 _PLACEHOLDER_KEY = "your_gemini_api_key_here"
 
 _enabled = True
@@ -26,7 +26,7 @@ def disable():
 def available() -> bool:
     global _configured
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not _enabled or not key or key == _PLACEHOLDER_KEY:
+    if not MODEL or not _enabled or not key or key == _PLACEHOLDER_KEY:
         return False
     if not _configured:
         import google.generativeai as genai

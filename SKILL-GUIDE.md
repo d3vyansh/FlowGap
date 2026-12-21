@@ -1,14 +1,14 @@
-# FlowGap Review 1.0
+# FlowGap Review 1.1
 
 A free review skill for people building voice agents. No account, checkout or API key is required to generate reports. Using a hosted agent is optional and subject to its own terms.
 
 The [FlowGap Free Use License](LICENSE) permits private installation and use.
-Share the [official release link](https://github.com/d3vyansh/FlowGap/releases/tag/v1.0.0).
+Share the [official project link](https://github.com/d3vyansh/FlowGap).
 Redistribution and resale require written permission. Keep your installed skill out of public commits.
 
 ## See the result
 
-Extract the ZIP. Open `sample/report.html` or the included PDF. The queue ranks groups by handoff signals. The next pages propose routing tests and explain which flags overlap with existing routes. The example uses a fixed, aggregate snapshot of 298 synthetic calls. The [FlowGap source](https://github.com/d3vyansh/FlowGap) includes the original synthetic transcripts.
+Extract the ZIP. Open `sample/v1.1/report.html` for the latest reviewed run with 63 flagged calls across 14 groups. The original `sample/report.html`, `--demo` and PDF show the v1.0 run with 96 flags across nine groups. The queue ranks groups by handoff signals. The next pages propose routing tests and explain which flags overlap with existing routes. The example uses a fixed, aggregate snapshot of 298 synthetic calls. The [FlowGap source](https://github.com/d3vyansh/FlowGap) includes the original synthetic transcripts.
 
 ## Run without an agent
 
@@ -40,14 +40,28 @@ Copy the entire `flowgap-review` folder into one of the following directories an
 | [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | `/flowgap-review Run the clinic demo.` |
 | [GitHub Copilot in VS Code](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) | Your project's `.github/skills/` | `Use flowgap-review to run the clinic demo.` |
 
-For [Claude.ai](https://support.claude.com/en/articles/12512180-use-skills-in-claude), enable code execution and upload the separate [skill-only ZIP](https://github.com/d3vyansh/FlowGap/releases/download/v1.0.0/flowgap-review-skill.zip) under Plugins → Add → Upload plugin. In older layouts use Customize → Skills. Enable the skill and ask “Use FlowGap Review to run the clinic demo.” Keep real transcripts on your machine.
+For Claude, choose the separate [Claude ZIP](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-claude.zip) in the skill upload dialog with code execution enabled. Keep the ZIP intact. Ask “Use FlowGap Review to run the live synthetic shop example, then return a report and a CSV.” Use only de-identified data in hosted tools.
 
 For example, try these in Codex.
 
 - “Use $flowgap-review to run the synthetic clinic demo and explain which transfer to test first.”
 - “Use $flowgap-review on analysis.json and flow.yaml. Check the flagged groups against our existing routes and give me a report and a QA backlog.”
 
-## Start from raw calls
+## Run the analyzer without installing anything
+
+Use Python 3.10+ in the extracted kit. These commands need no network or packages.
+
+```powershell
+py -3.11 flowgap-review/scripts/analyze.py --calls offline/data/transcripts --flow offline/gen/intended_flow.yaml --out fresh.json
+py -3.11 flowgap-review/scripts/review.py --analysis fresh.json --out fresh-report
+Invoke-Item .\fresh-report\report.html
+```
+
+The fresh draft uses neutral group IDs. Group names and decisions in the reviewed sample came from checking synthetic labels. A weak match means at most half of the calls supported the chosen route individually. Inspect these and the ungrouped calls separately. Keep all analysis files private.
+
+To test a proposed change, run the analyzer on the same ordered calls with a revised flow and save `after.json`. Run `py -3.11 flowgap-review/scripts/compare.py fresh.json after.json --out changes.json`. Check any newly flagged, newly matched or rerouted calls. Only the simulated routing changed.
+
+## Use the CLI and evaluate synthetic calls
 
 The ZIP includes a separate offline analyzer, 298 synthetic transcripts and the demo clinic's flow. From the folder containing this guide run the following in PowerShell. Only the initial dependency install needs internet access.
 
@@ -60,7 +74,7 @@ py -3.11 -m venv .venv
 Set-Location ..
 ```
 
-Use the draft command above to review the new analysis. Results may vary by dependency version. The PDF uses the fixed demo run. The evaluation compares the most common request in each flagged group with the planted gaps. Only use it with demo calls.
+Use the draft command above to review the new analysis. The CLI and skill use the same offline engine. Evaluation scores individual calls, flagged groups and planted gap types separately. Of the 63 flags, 24 were planted gaps and 39 were false alarms. A further 14 planted gaps went undetected.
 
 For your own project, from the offline folder run `.\.venv\Scripts\python.exe -m flowgap init my-agent`. Edit my-agent/flow.yaml. Put 10 to 3,000 UTF-8 text files with unique names in my-agent/transcripts. Use one file per call. For example
 

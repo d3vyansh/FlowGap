@@ -1,23 +1,36 @@
 # FlowGap
 
-**Find voice agent requests worth reviewing, straight from your call logs.**
+**Find recurring requests your voice agent may be missing.** Compare call transcripts with the routes your agent supports, review the flagged groups and test a proposed change on the same calls.
 
-## Try FlowGap for free
+[Download the offline kit](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-1.1.0.zip) · [Get the agent skill](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-skill.zip) · [Download the reviewed sample](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-sample.html) · [Release notes](https://github.com/d3vyansh/FlowGap/releases/tag/v1.1.0)
 
-[Download the skill](https://github.com/d3vyansh/FlowGap/releases/download/v1.0.0/flowgap-review-skill.zip) · [Get the full offline kit](https://github.com/d3vyansh/FlowGap/releases/download/v1.0.0/flowgap-review-1.0.0.zip) · [View the sample PDF](output/pdf/flowgap-sample.pdf)
+## Try FlowGap Review 1.1
 
-FlowGap Review turns voice agent call logs into a printable report, an editable review
-worksheet and a CSV of routing tests. Start with 298 synthetic clinic calls. The demo
-and report generator need Python 3.10+ and no API key, model download or pip packages.
-For raw transcripts, the full kit includes the analyzer and its installation guide.
+Choose one download. The analyzer, comparison script and printable report run with Python 3.10+ using only the standard library. No API key, model download or tracking is required.
 
-**Free to download and use.** Please share the [official release link](https://github.com/d3vyansh/FlowGap/releases/tag/v1.0.0).
-Redistribution and resale require written permission under the [FlowGap Free Use License](LICENSE).
-You can share reports generated from your own data.
+| Download | When to use it |
+|---|---|
+| [Full offline kit](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-1.1.0.zip) | Start here on a laptop. Extract the ZIP and open `START-HERE.md`. Includes 298 synthetic calls, an example flow, labels, two reviewed examples and an optional CLI. |
+| [Agent skill](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-skill.zip) | Install the skill in Codex, Claude Code or another compatible agent. |
+| [Claude ZIP](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-claude.zip) | Upload the unopened ZIP to Claude with code execution enabled. |
+| [Agensi ZIP](https://github.com/d3vyansh/FlowGap/releases/download/v1.1.0/flowgap-review-agensi.zip) | Use the package with `SKILL.md` at the root. |
+
+**Free to download and use.** Share the [official release link](https://github.com/d3vyansh/FlowGap/releases/tag/v1.1.0). Redistribution and resale require written permission under the [FlowGap Free Use License](LICENSE). You can share reports generated from your own data.
+
+### Run a live example in two commands
+
+Extract the offline kit or general agent skill ZIP. From the folder containing `flowgap-review`, run these commands in PowerShell.
+
+```powershell
+py -3.11 flowgap-review/scripts/analyze.py --example --out shop.json
+py -3.11 flowgap-review/scripts/review.py --analysis shop.json --out shop-review
+```
+
+Open `shop-review/report.html`. The shop supports parcel tracking and address changes. Four calls about broken headphones should appear together for review. The folder also contains an editable worksheet and an action CSV. Use fresh output paths for each run. On macOS and Linux replace `py -3.11` with `python3`.
 
 ### Install the agent skill
 
-Download **flowgap-review-skill.zip** above. For local tools, extract it and copy the
+For local tools, extract the agent skill ZIP and copy the
 whole `flowgap-review` folder into the directory below. Keep the installation private
 and exclude it from public commits. Start a new session.
 
@@ -25,7 +38,7 @@ and exclude it from public commits. Start a new session.
 |---|---|---|
 | [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/` or a project's `.agents/skills/` | `Use $flowgap-review to run the clinic demo.` |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` or a project's `.claude/skills/` | `/flowgap-review Run the clinic demo.` |
-| [Claude.ai](https://support.claude.com/en/articles/12512180-use-skills-in-claude) | Enable code execution. Under [Plugins](https://claude.ai/plugins), choose Add → Upload plugin and upload the unopened skill ZIP. In older layouts use Customize → Skills → Upload a skill. | `Use FlowGap Review to run the clinic demo.` |
+| [Claude.ai](https://support.claude.com/en/articles/12512180-use-skills-in-claude) | Enable code execution and upload the Claude ZIP in the skill upload dialog. | `Use FlowGap Review to run the clinic demo.` |
 | [GitHub Copilot in VS Code](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) | A project's `.github/skills/` | `Use flowgap-review to run the clinic demo.` |
 
 On Windows, `~` means your user folder. For example, Codex should find
@@ -40,11 +53,10 @@ For other chat apps, run the Python script locally and share a sanitized CSV for
 
 ### Windows walkthrough
 
-The commands below use the [source ZIP](https://github.com/d3vyansh/FlowGap/archive/refs/tags/v1.0.0.zip).
-For the full offline kit, follow its START-HERE.md instead. Extract the source ZIP,
-open the folder containing this README in File Explorer,
+Use the [v1.1 source ZIP](https://github.com/d3vyansh/FlowGap/archive/refs/tags/v1.1.0.zip) for these commands. For the full offline kit follow START-HERE.md instead.
+Open the folder containing this README in File Explorer,
 type `powershell` in the address bar and press Enter. With Python 3.11 installed,
-try the report first. This uses only Python's standard library.
+try the original v1.0 clinic snapshot first. This uses only Python's standard library.
 
 ```powershell
 py -3.11 skills/flowgap-review/scripts/review.py --demo --out flowgap-reports/demo
@@ -95,77 +107,39 @@ From the project root run
 .\.venv\Scripts\python.exe -m flowgap analyze flowgap-reports/my-agent/transcripts -f flowgap-reports/my-agent/flow.yaml --offline -o flowgap-reports/my-agent/analysis.json
 ```
 
-Keep transcripts and analysis files private. The analysis contains example caller
-text. The report generator only includes aggregate counts and reviewer-entered text.
-An agent may send the data it reads to its provider.
+Keep transcripts, drafts and analysis files private. The default output omits raw turns but can contain identifying words, route names and call numbers. Check all reviewer text before sharing. Hosting an agent can send files to its provider.
 
-### What the offline demo found
+### Results on the synthetic clinic
 
-The bundled run flagged **96 of 298 calls** across nine groups, with 24 transfer signals.
-Three groups had a planted gap as their most common request. They represent all
-three planted types, but contain just 19 of 38 planted gap calls. Six flags were
-false positives under this evaluation. This is a review queue, not a failure rate.
+Same 298 calls, flow and threshold of 0.10 for both offline runs.
 
-`--offline` groups calls by shared words using TF-IDF and average linkage. It excludes
-groups smaller than three, uses 0.10 as the default route threshold and supports
-10–3,000 calls per batch. It can miss paraphrases and mix languages or unrelated
-requests. The minimal install supports this mode, reports, templates and evaluation.
-For the original embedding pipeline or API server, install the full dependencies
-with `python -m pip install -e .` in your environment.
+| Measure | v1.0 CLI | v1.1 CLI and skills |
+|---|---:|---:|
+| Calls flagged | 96 | 63 |
+| Planted gap calls found | 24 of 38 | 24 of 38 |
+| False alarms | 72 | 39 |
+| Call precision | 25.0% | 38.1% |
+| Call recall | 63.2% | 63.2% |
+| Flagged groups | 9 | 14 |
+| Groups led by a planted gap | 3 | 4 |
+| Ungrouped calls | 46 | 32 |
 
-## Original embedding pipeline
+Fewer calls need inspection, but reviewers have more groups to consider. Both runs found examples of all three planted types. Detection of named-doctor requests fell from 9 of 12 to 5 of 12 as detection of lab reports rose from 7 of 13 to 12 of 13. The original reviewed demo and PDF retain their v1.0 results. The smaller synthetic library test found 4 of 12 gap calls in v1.1. Results on real traffic remain unknown.
 
-Some requests fall outside the routes a voice agent's designers planned. The evidence
-can be spread across thousands of transcripts.
+### How the offline review works
 
-FlowGap reads those transcripts and tells you:
-
-- **what share of calls** fall into groups with low similarity to existing routes,
-- **which requests they were**, ranked by call volume, and
-- **a drafted node for each one**, so you can close the gap.
-
-![flowgap report on the demo calls](images/report.png)
-
-Then pick a gap to see what callers said and the node drafted to handle it:
-
-![flowgap specs for one gap](images/specs.png)
-
-*Real output on the 298 demo calls, run without an API key. Gaps are named by the words that
-set them apart (`surgery worried wound` is post-op care questions) and the node is a
-template. With `GEMINI_API_KEY` set, gaps get written names and fully drafted nodes.*
-
-It runs offline on logs you already have. Nothing sits in your live call path, and it never
-edits your flow: you review every drafted node yourself.
-
-### Full installation
-
-```bash
-pipx install git+https://github.com/d3vyansh/flowgap
-flowgap init my-agent && cd my-agent
-```
-
-Then give it two things:
-
-1. **Your calls**: put transcripts in `transcripts/`, one file per call.
-2. **Your flow**: list the nodes your agent already handles in `flow.yaml`.
-
-```bash
-flowgap analyze            # takes a minute or two → analysis.json
-flowgap report             # the headline % and ranked gaps
-flowgap specs --gap 1      # caller quotes + drafted node for the biggest gap
-flowgap specs -o specs/    # one YAML file per gap
-```
-
-Requires Python 3.10+. The first run downloads a ~80 MB embedding model. You'll want at least
-100 calls for meaningful clusters (it refuses to run on fewer than 10).
+1. Use the caller's words, giving extra weight to the first substantive turn. Fit TF-IDF weights on calls alone and group them by average linkage. Groups need at least three calls.
+2. Flag groups whose best cosine similarity to a route is below 0.10. Raising `--threshold` flags more groups. Review the two best positive matches in `alternatives`, their similarity difference in `score_margin`, the fraction of calls matching any route in `matched_share`, and individual `route_votes`. A `weak_match` is a separate warning when at most half the calls independently support a matched route.
+3. Rank flags by transfer signals, then volume. Explicit `ended_in_transfer` values take priority over agent wording. Wording provides hints only. Absent evidence cannot prove a call was resolved. Transfers never determine gap membership.
+4. Check the ungrouped records too. Word overlap can miss paraphrases, rare requests and mixed-language calls. Treat draft YAML as a starting point for human review.
 
 ## Your inputs
 
 **Transcripts.** Either a `.txt` file per call:
 
 ```text
-CALLER: Hi, I had surgery here last week and the wound looks a bit red.
-AGENT: I'm sorry to hear that. Let me connect you to our staff.
+CALLER: I need to change my appointment.
+AGENT: Let me check the available times.
 ```
 
 or a `.json` file per call with a `"transcript"` field in that same format. Only the
@@ -173,7 +147,7 @@ or a `.json` file per call with a `"transcript"` field in that same format. Only
 spot transfers.
 
 **Flow.** A YAML list of what your agent already handles. `flowgap init` writes a commented
-template. The most important field is `description`: write it the way callers phrase the
+template. The most important field is `description`. Write it the way callers phrase the
 request, since that's what calls are matched against.
 
 ```yaml
@@ -183,8 +157,19 @@ nodes:
     tools: ["check_doctor_availability", "book_appointment"]
 ```
 
-**API key (optional).** Add `GEMINI_API_KEY` to `.env` for readable gap names (`lab_reports`
-instead of `ready test days`) and full drafted nodes. Without it, everything still runs.
+Use 10–3,000 calls per batch, up to 32 MiB. The offline analyzer also accepts a ZIP of individual files, a CSV, a JSON array, JSONL, or text with calls separated by a line of three hyphens. Use a `transcript` field for structured input. For standalone skills, use JSON or simple YAML with inline tools. For evaluation with filename-keyed labels, supply a folder of individual call files.
+
+## Compare proposed changes
+
+From the source checkout, provide an original and revised flow and a folder of the same calls.
+
+```bash
+python -m flowgap analyze calls -f original.yaml -o before.json
+python -m flowgap analyze calls -f revised.yaml -o after.json
+python -m flowgap compare before.json after.json -o changes.json
+```
+
+Compare requires the same ordered calls, outcome evidence, engine and threshold. It reports newly matched, newly flagged and rerouted calls. Check the changed examples before rollout. The comparison simulates matching and cannot demonstrate resolution or savings.
 
 ## Commands
 
@@ -194,90 +179,34 @@ instead of `ready test days`) and full drafted nodes. Without it, everything sti
 | `flowgap analyze [transcripts]` | Runs the pipeline and writes `analysis.json` |
 | `flowgap report` | Shows the headline number and the ranked gaps (`--json` for scripts) |
 | `flowgap specs` | Prints drafted nodes (`--gap N`), or writes them to a folder (`-o`) |
-| `flowgap serve` | Serves the analysis as a JSON API on `:8000` |
-| `flowgap eval` | Scores results against planted labels (synthetic data only) |
+| `flowgap serve` | Serves aggregate counts over loopback on port 8000 |
+| `flowgap eval` | Scores calls, groups and gap types with `-g data/ground_truth.json` |
 
-Useful `analyze` options: `--threshold 0.5` makes matching to your nodes looser, so fewer
-gaps; `--org "Acme Dental"` sets the business name used in drafted nodes; `--no-llm` skips
-Gemini. Run `flowgap <command> --help` for everything else.
+| `flowgap compare before.json after.json` | Compares two offline runs |
 
-## How it works
+## Optional features
 
-1. **Parse** the caller's side of each call: what they wanted, not what the bot said.
-2. **Embed** each call locally with MiniLM, so calls that mean the same thing sit close
-   together.
-3. **Cluster** with UMAP → HDBSCAN. This *discovers* intents rather than sorting calls into
-   a fixed list, which matters because the intent you're missing is the one you didn't
-   think to list.
-4. **Label** each cluster (Gemini, or a keyword fallback).
-5. **Match** each cluster to your flow by meaning. Clusters that match no node are gaps.
-6. **Draft** a node for each gap.
+Install the source with `python -m pip install -e .` to use the `flowgap` command and the local API. The API omits quotes, keywords, call maps, route names and drafted specs. Older dashboard clients needing these fields will require changes.
 
-## Does it work?
+For the original semantic pipeline, install `python -m pip install -e ".[embeddings]"` and pass `--embeddings` with a calls folder. The first run may download MiniLM. This mode uses UMAP and HDBSCAN and a default threshold of 0.60. Its results can differ from the portable offline engine.
 
-Tested on **298 synthetic clinic calls**: 6 intents the flow handles, plus 3 gaps planted on
-purpose so detection could be scored. Synthetic data is what makes scoring possible, but it
-also means **this hasn't been proven on real production calls yet.**
+Only enable the following options for approved, de-identified data. Remote services can cost money. A key alone never enables them.
 
-| Planted gap | Calls | Found? |
-|---|---|---|
-| post_op_care | 13 | ✅ 100% cluster purity |
-| lab_reports | 13 | ✅ 90% cluster purity |
-| doctor_availability_specific | 12 | ❌ merged into normal booking |
+- Installing the `openai` extra and using `--embeddings --remote-embeddings` sends caller text and route descriptions to OpenAI. Set `OPENAI_API_KEY`.
+- Installing the `gemini` extra and using `--embeddings --gemini` sends sample caller text for labels and node drafts. Set `GEMINI_API_KEY` and `FLOWGAP_GEMINI_MODEL`.
 
-This embedding run finds 2 of 3 planted gaps (recall 0.67), but it also flags handled intents as gaps
-(precision 0.25–0.33 across runs). Those runs used keyword labels only, because of API rate
-limits. Some false gaps sit just below the matching threshold, so richer route descriptions or a lower
-`--threshold` should cut them. The 49% headline in an earlier run vs 39% in a later rerun
-shows that clustering shifts somewhat between library versions.
+## Build and test
 
-### Known limits
-
-- **Narrower versions of a handled request get missed.** "An appointment with Dr. Mehta
-  *specifically*" looks like ordinary booking, so it merges in. Splitting clusters a second
-  time is the obvious next step.
-- **Keyword labels are rough.** They work, but they're harder to read and slightly blur matching.
-- **Real-world transcripts are untested.** Heavy Hindi-English code-switching is partly
-  covered by the test set; other languages and messy ASR output aren't.
-
-## Roadmap
-
-- Importers for common voice platforms' transcript exports
-- Rolling analysis: "your flow started missing X this week: N calls, all transferred"
-- Splitting fine-grained sub-intents
-- Publishing the dashboard frontend
-
-If you run a voice agent and want to try it on real logs, open an issue. That's the most
-useful feedback this project can get right now.
-
-## Dashboard (preview)
-
-The analysis was built to drive a three-view flow dashboard. The Next.js frontend isn't in
-this repo yet; `flowgap serve` exposes the API it reads (`/api/analysis`, `/api/gaps`,
-`/api/graph`, `/api/intended_flow`).
-
-**Intended**: the flow as designed. **Actual**: red nodes are discovered gaps draining to a
-human. **Patched**: gap nodes wired in for review.
-
-![Intended flow](images/flo1.PNG)
-![Actual flow with gaps](images/flo2.PNG)
-![Patched flow](images/flo3.PNG)
-
-## Running the demo / development
-
-From a clone:
+Use Python 3.10+ in a virtual environment at the repository root.
 
 ```bash
-pip install -e .
-flowgap analyze data/transcripts -f gen/intended_flow.yaml
-flowgap eval -g data/ground_truth.json
-flowgap serve -f gen/intended_flow.yaml
+python -m pip install -e .
+python scripts/build_skill.py
+python agensi/build.py
+python scripts/build_claude.py
+python -m unittest discover -s tests -v
+python -I -S agensi/test_package.py
+python scripts/verify_release.py
 ```
 
-`gen/` contains the synthetic call generator (`distribution.yaml` controls the intent mix and
-the planted gaps). The original scripts (`python analyzer/run.py`, `python eval/evaluate.py`,
-`uvicorn api.main:app`) still work with the repo's default paths. `BUILD.md` has the original
-design notes.
-
-**Stack:** Python · Typer · sentence-transformers (MiniLM) · UMAP · HDBSCAN · FastAPI.
-LLMs are used offline only, for generating test calls, labeling and drafting nodes.
+Builds go to `dist/v1.1.0/`. The verification script compares each archive against the CLI and writes checksums. The build checks the synthetic transcript manifest. Keep real calls outside the repository. The [design notes](BUILD.md) and dashboard screenshots describe the original project.

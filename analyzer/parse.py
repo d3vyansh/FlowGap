@@ -5,6 +5,7 @@ Output: list of dicts with call_id, intent, is_gap, caller_turns, phases.
 
 import json
 import re
+from analyzer.offline import transfer_status
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
@@ -36,17 +37,6 @@ def extract_turns(transcript: str) -> tuple[list[str], list[str]]:
     return caller, agent
 
 
-_TRANSFER_PHRASES = ["transfer", "connect you", "human", "receptionist", "put you through"]
-
-
-def _agent_ends_in_transfer(agent_turns: list[str]) -> bool:
-    """Re-derive transfer status from last two agent turns."""
-    for turn in agent_turns[-2:]:
-        if any(p in turn.lower() for p in _TRANSFER_PHRASES):
-            return True
-    return False
-
-
 def infer_phases(agent_turns: list[str]) -> list[str]:
     """
     Heuristic phase labels from agent turns — used for transition graph.
@@ -57,7 +47,7 @@ def infer_phases(agent_turns: list[str]) -> list[str]:
         t = turn.lower()
         if any(w in t for w in ["welcome", "thank you for calling", "good morning", "good afternoon", "namaskar"]):
             phases.append("greeting")
-        elif any(w in t for w in ["transfer", "connect you", "human", "receptionist", "put you through"]):
+        elif transfer_status(None, [t]) == "hint":
             phases.append("transfer")
         elif any(w in t for w in ["is there anything else", "anything else", "have a great", "take care", "goodbye", "thank you for calling"]):
             phases.append("closing")
@@ -97,15 +87,13 @@ def load_calls(
         if not caller_turns:
             raise ValueError(f"{path.name} has no CALLER: lines. Check the transcript format.")
         phases = infer_phases(agent_turns)
-        ended_in_transfer = (
-            record.get("ended_in_transfer", False)
-            or _agent_ends_in_transfer(agent_turns)
-        )
+        status = transfer_status(record.get("ended_in_transfer"), agent_turns, len(calls) + 1)
         calls.append({
             "call_id": call_id,
             "intent": record.get("intent", gt.get(call_id, {}).get("intent", "unknown")),
             "is_gap": record.get("is_gap", gt.get(call_id, {}).get("is_gap", False)),
-            "ended_in_transfer": ended_in_transfer,
+            "ended_in_transfer": status in ("confirmed", "hint"),
+            "transfer_status": status,
             "caller_turns": caller_turns,
             "agent_phases": phases,
             "transcript": record["transcript"],

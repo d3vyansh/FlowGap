@@ -3,7 +3,7 @@ Build node/edge transition graph from cluster assignments.
 Nodes = discovered intent clusters + hub + terminal.
 Edges = intent_classification → cluster (hub-to-spoke) and
         cluster → transfer_to_human (for clusters with transfers).
-All edge endpoints match node IDs exactly — no phase name mismatches.
+Each cluster has a unique ID, even when two display labels coincide.
 """
 
 from collections import defaultdict
@@ -20,7 +20,7 @@ def build_graph(
     cluster_labels: output of label.label_clusters()
 
     Returns graph dict with nodes and edges.
-    Node IDs and edge from/to all use cluster intent_name strings.
+    Cluster IDs are stable within a run. Noise has its own node.
     """
     transfer_counts: dict[int, int] = defaultdict(int)
     call_counts: dict[int, int] = defaultdict(int)
@@ -38,7 +38,7 @@ def build_graph(
     nodes = []
     for cid, info in cluster_labels.items():
         nodes.append({
-            "id":            info["intent_name"],
+            "id":            f"cluster_{cid}",
             "cluster_id":   cid,
             "label":        info["intent_name"],
             "description":  info["description"],
@@ -67,19 +67,16 @@ def build_graph(
             "id":            "transfer_to_human",
             "cluster_id":   -3,
             "label":        "transfer_to_human",
-            "description":  "Calls escalated to a human agent",
+            "description":  "Calls with a transfer signal",
             "call_count":   transfer_total,
             "transfer_count": transfer_total,
             "transfer_rate": 1.0,
         })
 
     # ── Edges ─────────────────────────────────────────────────────────────────
-    # Both endpoints are cluster intent_name IDs — guaranteed to match node IDs.
     edges = []
     for cid, info in cluster_labels.items():
-        if cid == -1:
-            continue  # skip noise cluster — don't wire noise to hub
-        intent_name = info["intent_name"]
+        intent_name = f"cluster_{cid}"
         cc = call_counts.get(cid, 0)
         tc = transfer_counts.get(cid, 0)
         if cc > 0:

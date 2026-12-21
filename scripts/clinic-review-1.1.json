@@ -1,0 +1,121 @@
+{
+  "source": "0988d925b0e77f691cbd92a8c7074ad42593796b088dc1d244b2fa1297cc27fb",
+  "organization": "Sunrise Clinic · v1.1",
+  "summary": "Test lab report routing first. Eleven of the twelve calls in group 18 asked about reports. Keep the booking request on its existing route.",
+  "context": "We checked 298 synthetic calls against their planted labels. FlowGap flagged 63 calls. Of these, 24 were gap calls and 39 had existing routes. The review found all three gap types but missed 14 of 38 gap calls.",
+  "note": "Five missed gaps were among 32 ungrouped calls. Check the eight weakly matched groups too. Six missed gaps were in those groups. All transfers in this dataset were planted on gap calls, so the ranking may look stronger than on real calls.",
+  "groups": {
+    "3": {
+      "title": "General appointments",
+      "state": "covered",
+      "evidence": "All three belong to book_appointment.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "4": {
+      "title": "Booking or refill",
+      "state": "split",
+      "evidence": "Three bookings overlap with a prescription refill.",
+      "owner": "",
+      "change": "Separate refills before testing scheduling.",
+      "check": ""
+    },
+    "5": {
+      "title": "Physiotherapy visits",
+      "state": "split",
+      "evidence": "Two bookings and one appointment change appear together.",
+      "owner": "",
+      "change": "Ask whether the visit already exists.",
+      "check": ""
+    },
+    "10": {
+      "title": "Insurance reimbursement",
+      "state": "covered",
+      "evidence": "All five belong to insurance_tpa. Check the wording for claims and reimbursement.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "14": {
+      "title": "Outstanding payments",
+      "state": "covered",
+      "evidence": "All three belong to billing_payment.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "16": {
+      "title": "Appointment changes",
+      "state": "split",
+      "evidence": "Two changes overlap with one clinic information request.",
+      "owner": "",
+      "change": "Check the intended route before editing a visit.",
+      "check": ""
+    },
+    "18": {
+      "title": "Lab report status",
+      "state": "test",
+      "evidence": "Eleven report requests shared a group with one booking request.",
+      "owner": "Routing team",
+      "change": "Separate report inquiries from appointment scheduling.",
+      "check": "All eleven reach the approved reports path or staff fallback. The booking stays in scheduling."
+    },
+    "19": {
+      "title": "Wound care follow-up",
+      "state": "review",
+      "evidence": "All three are follow-up requests. Include them in the group 30 test before creating another route.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "20": {
+      "title": "Specific doctor availability",
+      "state": "test",
+      "evidence": "All five callers asked about a particular doctor. The current booking route already lists an availability tool.",
+      "owner": "Scheduling team",
+      "change": "Test a named-doctor branch within booking.",
+      "check": "All five preserve the doctor preference. Unverified schedules go to staff and general bookings stay unchanged."
+    },
+    "21": {
+      "title": "Clinic inquiries",
+      "state": "split",
+      "evidence": "Two clinic information requests overlap with one booking.",
+      "owner": "",
+      "change": "Clarify whether the caller wants an appointment.",
+      "check": ""
+    },
+    "22": {
+      "title": "Specialist bookings",
+      "state": "covered",
+      "evidence": "All three belong to book_appointment.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "25": {
+      "title": "Costs and coverage",
+      "state": "split",
+      "evidence": "Two insurance, two billing and one clinic information request share a group.",
+      "owner": "",
+      "change": "Test each existing route separately.",
+      "check": ""
+    },
+    "28": {
+      "title": "Specialist appointments",
+      "state": "covered",
+      "evidence": "All six have the booking label. Check specialist phrasing in book_appointment.",
+      "owner": "",
+      "change": "",
+      "check": ""
+    },
+    "30": {
+      "title": "Postoperative follow-up",
+      "state": "test",
+      "evidence": "Four callers asked about follow-up care. One asked about a lab report.",
+      "owner": "Clinic operations",
+      "change": "Route follow-up questions to the clinic team with a staff fallback.",
+      "check": "All four reach the clinic team or staff fallback. The lab inquiry goes to reports."
+    }
+  }
+}

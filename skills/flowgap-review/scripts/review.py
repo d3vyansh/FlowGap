@@ -6,7 +6,15 @@ import html
 import json
 from pathlib import Path
 
-HOME = Path(__file__).resolve().parents[1]
+EMBEDDED = None
+
+
+def asset(name):
+    if EMBEDDED is not None:
+        return EMBEDDED[name]
+    return (Path(__file__).resolve().parents[1] / "assets" / name).read_text(encoding="utf-8")
+
+
 STATES = {"review": "Review", "test": "Test", "covered": "Covered", "split": "Split"}
 FIELDS = ("title", "state", "evidence", "owner", "change", "check")
 
@@ -85,7 +93,7 @@ def render(total, rows, notes, demo):
     summary = notes["summary"] or (
         "Review the groups with the most transfer signals first. Check the existing routes before adding a new one."
         if rows else "No groups crossed the detection threshold. Spot-check unflagged calls before drawing conclusions.")
-    css = (HOME / "assets/report.css").read_text(encoding="utf-8")
+    css = asset("report.css")
 
     def page(num, title, body):
         return f"""<section><header><b><i></i> FlowGap</b><span>{org} &nbsp; / &nbsp; {tag}</span></header>
@@ -130,9 +138,11 @@ def render(total, rows, notes, demo):
         extra = f"<p class='lead'>{esc(notes['context'])}</p>"
         if not tests:
             extra += f"<p>{esc(notes['note'])}</p>"
-        for r in rows:
-            if r["state"] == "test" or not r["evidence"]:
-                continue
+        decisions = [r for r in rows if r["state"] != "test" and r["evidence"]]
+        for index, r in enumerate(decisions):
+            if index and index % 6 == 0:
+                pages.append(page(len(pages)+1, "Decision notes", extra))
+                extra = ""
             extra += f"""<div class="reason"><b>#{r['id']} &nbsp; {esc(r['title'])}</b>
             <p>{esc(r['evidence'])} {esc(r['change'])}</p></div>"""
         pages.append(page(len(pages)+1, "Decision notes", extra))
@@ -144,13 +154,23 @@ def render(total, rows, notes, demo):
 
 def generate(source, review, dest):
     demo = source is None
-    if demo:
-        source = HOME / "assets/clinic.json"
-        review = HOME / "assets/decisions.json"
-    data = read(source)
+    data = json.loads(asset("clinic.json")) if demo else read(source)
     total, rows = prepare(data)
     base = worksheet(data, rows)
-    notes = read(review) if review else base
+    m = data["metric"]
+    counts = [m.get(k) for k in ("confirmed_transfers", "explicit_no_transfer", "transfer_hints",
+                                  "no_transfer_hint", "unknown_outcomes", "ungrouped_calls")]
+    if all(type(n) is int and 0 <= n <= total for n in counts) and sum(counts[:5]) == total:
+        yes, no, hints, silent, unknown, ungrouped = counts
+        base["context"] = (f"Across all calls, {yes} transfers and {no} non-transfers were explicitly "
+                           f"recorded. Wording suggested {hints} more transfers. Another {silent} calls "
+                           f"had no transfer hint and {unknown} lacked clear evidence. "
+                           f"{ungrouped} calls stayed outside the recurring groups.")
+        weak = m.get("weak_match_groups")
+        if type(weak) is int and 0 < weak <= total:
+            base["context"] += (f" Check {weak} matched groups where at most half the individual "
+                                "calls backed the chosen route. These are outside the flagged queue.")
+    notes = json.loads(asset("decisions.json")) if demo else read(review) if review else base
     validate(notes, base)
     for r in rows:
         r.update(notes["groups"][str(r["id"])])

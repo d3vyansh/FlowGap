@@ -27,6 +27,9 @@ def evaluate(analysis: dict | None = None, ground_truth_path: Path = GROUND_TRUT
         with open(ANALYSIS_PATH, encoding="utf-8") as f:
             analysis = json.load(f)
 
+    if not isinstance(gt, dict) or not gt or any(not isinstance(v, dict) or not isinstance(v.get("intent"), str)
+                     or type(v.get("is_gap")) is not bool for v in gt.values()):
+        raise ValueError("Expected a nonempty label file with intent and boolean is_gap per call.")
     gt_gap_intents = {v["intent"] for v in gt.values() if v["is_gap"]}
 
     # Build cluster_id → [planted_intents] using the call→cluster map saved in analysis.json
@@ -37,6 +40,17 @@ def evaluate(analysis: dict | None = None, ground_truth_path: Path = GROUND_TRUT
         )
     call_cluster_map: dict[str, int] = {k: int(v) for k, v in raw_map.items()}
 
+    if "source_key" in analysis:
+        from analyzer.offline import source_key
+        ordered = sorted(gt)
+        if (analysis["source_key"] != source_key(ordered)
+                or set(call_cluster_map) != {str(i) for i in range(1, len(gt)+1)}):
+            raise ValueError("Source filenames or call count do not match this ground truth.")
+        call_cluster_map = {name: call_cluster_map[str(i)] for i, name in enumerate(ordered, 1)}
+    if set(call_cluster_map) != set(gt):
+        raise ValueError("Call IDs differ from ground truth. Use the matching full dataset.")
+    if analysis.get("metric", {}).get("total_calls", len(gt)) != len(gt):
+        raise ValueError("The analysis total disagrees with the label count.")
     cluster_to_intents: dict[int, list[str]] = defaultdict(list)
     for call_id, cluster_id in call_cluster_map.items():
         if call_id in gt:
@@ -49,12 +63,13 @@ def evaluate(analysis: dict | None = None, ground_truth_path: Path = GROUND_TRUT
     for gap in detected_gaps:
         cid = int(gap["cluster_id"])
         intents = cluster_to_intents.get(cid, [])
-        if intents:
-            counter = Counter(intents)
-            dominant, dom_count = counter.most_common(1)[0]
-            dom_frac = dom_count / len(intents)
-        else:
-            dominant, dom_frac = "unknown", 0.0
+        if not intents or len(intents) != gap["call_count"]:
+            raise ValueError("Flagged group size does not match the assignments.")
+        leading = Counter(intents).most_common(2)
+        dominant, dom_count = leading[0]
+        if len(leading) == 2 and dom_count == leading[1][1]:
+            dominant = None
+        dom_frac = dom_count / len(intents)
 
         is_tp = dominant in gt_gap_intents
         if is_tp:
@@ -69,15 +84,39 @@ def evaluate(analysis: dict | None = None, ground_truth_path: Path = GROUND_TRUT
             "is_true_positive": is_tp,
         })
 
+    flagged_ids = {r["cluster_id"] for r in rows}
+    if len(flagged_ids) != len(rows):
+        raise ValueError("Duplicate flagged group ID.")
+    if analysis.get("metric", {}).get("n_gaps", len(rows)) != len(rows):
+        raise ValueError("Number of groups disagrees with reported metric.")
+    actual = {key for key, label in gt.items() if label["is_gap"]}
+    flagged = {key for key, cid in call_cluster_map.items() if cid in flagged_ids}
+    if analysis.get("metric", {}).get("gap_calls", len(flagged)) != len(flagged):
+        raise ValueError("Number of flagged calls disagrees with reported metric.")
+    hits = len(actual & flagged)
+    call_p = hits / len(flagged) if flagged else 0
+    call_r = hits / len(actual) if actual else 0
+    calls = dict(matched=len(gt), tp=hits, fp=len(flagged-actual), fn=len(actual-flagged),
+                 tn=len(gt)-len(actual | flagged), precision=round(call_p, 4), recall=round(call_r, 4),
+                 f1=round(2*hits / (len(actual)+len(flagged)), 4) if actual or flagged else 0)
+    by_type = {}
+    for intent in sorted(gt_gap_intents):
+        ids = {key for key in actual if gt[key]["intent"] == intent}
+        found = len(ids & flagged)
+        by_type[intent] = dict(found=found, total=len(ids), recall=round(found/len(ids), 4))
     tp = len(detected_gt_intents & gt_gap_intents)
     fp = sum(1 for r in rows if not r["is_true_positive"])
     fn = len(gt_gap_intents - detected_gt_intents)
 
-    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    precision = (len(rows)-fp) / len(rows) if rows else 0.0
     recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-    f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
 
     return {
+        "calls": calls,
+        "calls_by_gap_type": by_type,
+        "correct_groups": len(rows)-fp,
+        "group_precision": round(precision, 3),
+        "type_recall": round(recall, 3),
         "planted_gaps": sorted(gt_gap_intents),
         "cluster_breakdown": rows,
         "matched_planted_gaps": sorted(detected_gt_intents),
@@ -86,7 +125,7 @@ def evaluate(analysis: dict | None = None, ground_truth_path: Path = GROUND_TRUT
         "false_negatives": fn,
         "precision": round(precision, 3),
         "recall": round(recall, 3),
-        "f1": round(f1, 3),
+        "f1": calls["f1"],  # legacy key now reports the call-level F1 only
         "planted_k": len(gt_gap_intents),
         "detected_k": len(detected_gaps),
     }
@@ -104,8 +143,13 @@ def print_eval(result: dict):
             f"size: {row['size']:4d}  "
             f"dominant intent: {row['dominant_planted_intent']} ({row['dominant_fraction']*100:.0f}%)"
         )
-    print(f"\nTP={result['true_positives']}  FP={result['false_positives']}  FN={result['false_negatives']}")
-    print(f"Precision={result['precision']:.2f}  Recall={result['recall']:.2f}  F1={result['f1']:.2f}")
+    print(f"\nGroup precision: {result['correct_groups']}/{result['detected_k']} "
+          f"| Type recall: {result['true_positives']}/{result['planted_k']}")
+    for intent, counts in result["calls_by_gap_type"].items():
+        print(f"  {intent}: {counts['found']}/{counts['total']} calls flagged")
+    c = result["calls"]
+    print(f"Calls: TP={c['tp']}  FP={c['fp']}  FN={c['fn']}  TN={c['tn']}")
+    print(f"Call precision={c['precision']:.1%}  Recall={c['recall']:.1%}  F1={c['f1']:.3f}")
 
 
 if __name__ == "__main__":

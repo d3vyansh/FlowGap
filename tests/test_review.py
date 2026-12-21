@@ -71,7 +71,7 @@ class ReviewTests(unittest.TestCase):
     def test_build_and_extract(self):
         subprocess.run([sys.executable, ROOT / "scripts/build_skill.py"], check=True, cwd=self.work)
         folder = self.work / "extracted skill"
-        with ZipFile(ROOT / "dist/flowgap-review-1.0.0.zip") as archive:
+        with ZipFile(ROOT / "dist/v1.1.0/flowgap-review-1.1.0.zip") as archive:
             self.assertTrue(all(p.startswith(("flowgap-review/", "sample/", "offline/")) or p in ("START-HERE.md", "LICENSE")
                                 for p in archive.namelist()))
             self.assertEqual(archive.read("LICENSE"), (ROOT / "LICENSE").read_text(encoding="utf-8").encode())
@@ -84,7 +84,7 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual((self.work / "repeat" / file).read_text(encoding="utf-8"),
                              (folder / "sample" / file).read_text(encoding="utf-8"))
         skill = self.work / "standalone skill"
-        with ZipFile(ROOT / "dist/flowgap-review-skill.zip") as archive:
+        with ZipFile(ROOT / "dist/v1.1.0/flowgap-review-skill.zip") as archive:
             self.assertIn("flowgap-review/SKILL.md", archive.namelist())
             self.assertEqual(archive.read("flowgap-review/LICENSE"), (ROOT / "LICENSE").read_text(encoding="utf-8").encode())
             self.assertTrue(all(n.startswith("flowgap-review/") for n in archive.namelist()))

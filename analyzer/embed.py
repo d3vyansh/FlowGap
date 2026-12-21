@@ -1,7 +1,7 @@
 """
 Embed caller turns into vectors.
 Default: local sentence-transformers (all-MiniLM-L6-v2).
-Set EMBEDDING_PROVIDER=openai in .env to use OpenAI instead.
+Only an explicit remote=True opts into OpenAI.
 """
 
 import os
@@ -12,7 +12,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-PROVIDER = os.getenv("EMBEDDING_PROVIDER", "local").lower()
 
 
 def _load_local_model():
@@ -23,9 +22,9 @@ def _load_local_model():
 _LOCAL_MODEL = None
 
 
-def embed_texts(texts: list[str]) -> np.ndarray:
+def embed_texts(texts: list[str], *, remote=False) -> np.ndarray:
     """Return (N, D) float32 array of embeddings."""
-    if PROVIDER == "openai":
+    if remote:
         return _embed_openai(texts)
     return _embed_local(texts)
 
